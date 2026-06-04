@@ -345,9 +345,9 @@
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "2.3.7-2",
-                "sha256": "03fc160c81a1d522b1e7c6723841e27fcab04d527484e4242d3e66d7c5024205",
-                "url": "http://mvapich.cse.ohio-state.edu/download/mvapich/mv2/mvapich2-2.3.7-2.tar.gz"
+                "version": "4.1",
+                "sha256": "25a53d3725b669e2c648158fb7c9fc5b1388953f3a2f949748586c447d0e43ee",
+                "url": "https://mvapich.cse.ohio-state.edu/download/mvapich/mv2/mvapich-4.1.tar.gz"
             }
         },
         "ubuntu24.04": {
@@ -1217,7 +1217,7 @@
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "7.0.3"
+                "version": "6.4.4"
             }
         },
         "rocky8.10": {

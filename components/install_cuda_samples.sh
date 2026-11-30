@@ -37,5 +37,8 @@ if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
 	install -m 0644 \
 		../cpp/2_Concepts_and_Techniques/segmentationTreeThrust/data/*.ppm \
 		/usr/local/cuda-${CUDA_DRIVER_VERSION}/samples/
+	write_repo_source_info "CUDA_SAMPLES" .. \
+		--commit "$CUDA_SAMPLES_COMMIT" --ref "v${CUDA_SAMPLES_VERSION}"
+	write_component_version "CUDA_SAMPLES" "$CUDA_SAMPLES_VERSION"
 fi
 popd

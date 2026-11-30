@@ -666,9 +666,9 @@
                             "sha256": "328f18647d4b2c501742170298f5cce956c150b974813c3883fea397174ccc53"
                         },
                         "samples": {
-                            "version": "13.4",
-                            "commit": "5443602d89ed99aede2e4b7bf329daddeadb320e",
-                            "sha256": "1206bf1f1bc1c4176af17826a7c72ac94c4caf0a4fed7b61379f0041965ed707"
+                            "version": "13.5",
+                            "commit": "0ec046d5e99d7214cc8e9fbac2cc1e66f3019878",
+                            "sha256": "71b53daea5605de8cf9405e3b44dbd2ef6d0bbb601de2336510e7ee336c4e224"
                         }
                     }
                 }

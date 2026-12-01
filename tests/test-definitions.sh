@@ -421,7 +421,22 @@ function verify_nccl_installation {
         *) ;;
     esac
 
-    if is_nvlink_rackscale_family; then
+    if _is_vr200_sku; then
+        mpirun -np 4 \
+            --allow-run-as-root \
+            --map-by ppr:4:node \
+            -x LD_LIBRARY_PATH \
+            -mca coll_hcoll_enable 0 \
+            -x UCX_TLS=rc \
+            -x UCX_IB_GID_INDEX=0 \
+            -x NCCL_IB_HCA="mlx5_ib0::0:0,mlx5_ib1::1:0,mlx5_ib2::0:1,mlx5_ib3::1:1,mlx5_ib4::0:2,mlx5_ib5::1:2,mlx5_ib6::0:3,mlx5_ib7::1:3" \
+            -x CUDA_DEVICE_ORDER=PCI_BUS_ID \
+            -x NCCL_SOCKET_IFNAME=eth0 \
+            -x NCCL_DEBUG=WARN \
+            -x NCCL_NET_GDR_LEVEL=5 \
+            /opt/nccl-tests/build/all_reduce_perf -b 1K -f 2 -g 1 -e 4G
+            check_exit_code "NCCL ${VERSION_NCCL}" "Failed to run NCCL all reduce perf"
+    elif is_nvlink_rackscale_family; then
         mpirun -np 4 \
             --allow-run-as-root \
             --map-by ppr:4:node \

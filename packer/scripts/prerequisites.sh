@@ -406,10 +406,9 @@ install_ubuntu_lts_kernel() {
 
             local kernel_package="linux-azure-${kernel_ver}"
             local extra_packages=("linux-modules-extra-azure-${kernel_ver}")
-            local use_ppa="${USE_UBUNTU_PPA_REPO:-false}"
-            # The 7.0 NVLink rackscale PPA publishes the 64K flavor under this
-            # unversioned meta-package. It must not pull in the 4K modules-extra.
-            if [[ "${NVLINK_RACKSCALE}" == "true" && "${kernel_ver}" == "7.0" && "${use_ppa,,}" == "true" ]]; then
+            # Use the 64K flavor for 7.0 NVLink rackscale builds from any source.
+            # It must not pull in the 4K modules-extra.
+            if [[ "${NVLINK_RACKSCALE}" == "true" && "${kernel_ver}" == "7.0" ]]; then
                 kernel_package="linux-azure-64k"
                 extra_packages=()
             fi

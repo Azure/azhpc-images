@@ -48,7 +48,35 @@ packer build --var 'target_vm_size=Standard_ND96asr_v4' --var 'os_family=ubuntu'
 
 # Kernel Update/Patching
 
-Ubuntu 22.04, 24.04, and 26.04 builds share the same kernel source selection: `use_ubuntu_ppa_repo` takes precedence over `use_ubuntu_proposed_suite`; otherwise packages come from the default archive. PPA builds require `ubuntu_ppa_repo_name` (`ppa:<owner>/<name>`) and `ubuntu_ppa_kernel_patch_version` (the exact kernel meta-package version). PPA and proposed packages are kept at low priority for subsequent upgrades. Ubuntu 24.04 NVLink rackscale builds using kernel 7.0 install `linux-azure-64k` from the selected source and remove the corresponding 4K kernel packages while retaining shared headers. Other kernel selections remain unchanged.
+## Selecting a kernel source
+
+Ubuntu 22.04, 24.04, and 26.04 builds use the following source selection:
+
+| Kernel source | `use_ubuntu_ppa_repo` | `use_ubuntu_proposed_suite` |
+| --- | --- | --- |
+| Default Ubuntu archive | `false` | `false` |
+| Ubuntu proposed | `false` | `true` |
+| Launchpad PPA | `true` | Either value |
+
+PPA selection takes precedence when both options are enabled. PPA builds also require:
+
+- `ubuntu_ppa_repo_name`: the repository in `ppa:<owner>/<name>` format.
+- `ubuntu_ppa_kernel_patch_version`: the exact version of the kernel **meta-package** in that PPA, rather than the kernel release reported by `uname -r`.
+
+PPA and proposed repositories are kept at low APT priority for subsequent upgrades. This allows the build to install the selected kernel without making those repositories the default source for other package upgrades.
+
+## 64K kernels for NVLink rackscale
+
+Ubuntu 24.04 NVLink rackscale builds with `kernel_version=7.0` select `linux-azure-64k`, regardless of whether the source is the Ubuntu archive, proposed, or a PPA. The build removes the corresponding 4K Azure kernel packages and retains the 64K packages and shared headers.
+
+After booting the built image, verify the page size:
+
+```bash
+getconf PAGE_SIZE
+# Expected: 65536
+```
+
+## Kernel updates after deployment
 
 Historically, OS kernel updates broke compatibility of HPC components we install (e.g., Lustre), so the kernel was excluded from updates. Lustre was the last component tightly coupled to a specific kernel version, and it has since been switched to DKMS. As a result, the kernel is **no longer locked by default** in our HPC images, and kernel updates are now allowed.
 

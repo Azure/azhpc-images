@@ -1161,18 +1161,6 @@
             "sha256": "5fc69a6dfdc50486dadc8aec082a815dc64c737fbd164bf70ad5c7080d5c7879"
         }
     },
-    "rdma_core": {
-        "ubuntu24.04": {
-            "aarch64": {
-                "version": "56.1",
-                "sha256": "0ebac5735bc38cafeba28a3124566b56606f11a8462c794411858efa7b407be0"
-            }
-        },
-        "common": {
-            "version": "59.3",
-            "sha256": "2db14c7edceac7d7ad471bb6a957c5a72eae22394b67c08fc3cd76185bd25fb3"
-        }
-    },
     "pmix": {
         "common": {
             "version": "4.2.9-2"

@@ -8,9 +8,17 @@ network: {config: disabled}
 EOF
 
     # Remove Hardware Mac Address and DHCP Name
-    sed -i '/^HWADDR=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0 
-    sed -i '/^DHCP_HOSTNAME=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0 
-    sed -i '/^IPV6INIT=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0 
+    # EL10 NetworkManager has no ifcfg support, so the file may not exist.
+    if [[ -f /etc/sysconfig/network-scripts/ifcfg-eth0 ]]; then
+        sed -i '/^HWADDR=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0
+        sed -i '/^DHCP_HOSTNAME=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0
+        sed -i '/^IPV6INIT=.*$/d' /etc/sysconfig/network-scripts/ifcfg-eth0
+    fi
+
+    # Drop build-VM keyfiles; skip reload so the build VM keeps its active connection.
+    if [[ $DISTRIBUTION =~ ^(almalinux|rocky|rhel)10 ]]; then
+        rm -f /etc/NetworkManager/system-connections/*.nmconnection
+    fi
 
     if [[ $DISTRIBUTION == "almalinux8.10" ]] || [[ $DISTRIBUTION == "rocky8.10" ]] || [[ $DISTRIBUTION == rhel8* ]]; then
         SCRIPT_PATH="/usr/sbin/disable_cloudinit.sh"

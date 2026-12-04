@@ -47,7 +47,6 @@ else
     nvidia_fabricmanager_metadata=$(jq -r '.fabricmanager' <<< $nvidia_metadata)
     NVIDIA_FABRICMANAGER_DISTRIBUTION=$(jq -r '.distribution' <<< $nvidia_fabricmanager_metadata)
     NVIDIA_FABRICMANAGER_VERSION=$(jq -r '.version' <<< $nvidia_fabricmanager_metadata)
-    NVIDIA_FABRICMANAGER_SHA256=$(jq -r '.sha256' <<< $nvidia_fabricmanager_metadata)
     NVIDIA_FABRICMANAGER_PREFIX=$(echo $NVIDIA_FABRICMANAGER_VERSION | cut -d '.' -f1)
 
     # For NVIDIA Fabric Manager major version 580, Nvidia dropped the hyphen between fabric and manager
@@ -56,11 +55,15 @@ else
     else
         PACKAGE_NAME="nvidia-fabric-manager"
     fi
-    NVIDIA_FABRIC_MNGR_PKG=https://developer.download.nvidia.com/compute/cuda/repos/${NVIDIA_FABRICMANAGER_DISTRIBUTION}/x86_64/${PACKAGE_NAME}-${NVIDIA_FABRICMANAGER_VERSION}.x86_64.rpm
-    FILENAME=$(basename $NVIDIA_FABRIC_MNGR_PKG)
-    download_and_verify ${NVIDIA_FABRIC_MNGR_PKG} ${NVIDIA_FABRICMANAGER_SHA256}
-    
-    dnf install -y ./${FILENAME}
+
+    CUDA_REPO_FILE=/etc/yum.repos.d/cuda-${NVIDIA_FABRICMANAGER_DISTRIBUTION}.repo
+    if [[ ! -f "${CUDA_REPO_FILE}" ]]; then
+        dnf config-manager --add-repo "https://developer.download.nvidia.com/compute/cuda/repos/${NVIDIA_FABRICMANAGER_DISTRIBUTION}/x86_64/cuda-${NVIDIA_FABRICMANAGER_DISTRIBUTION}.repo"
+    fi
+    # Trailing glob matches both "-1" and newer "-1.el<N>" releases.
+    # EL8/9 CUDA repos ship FM inside nvidia-driver module streams, which a runfile driver install never enables.
+    dnf install -y --setopt="cuda-${NVIDIA_FABRICMANAGER_DISTRIBUTION}-x86_64.module_hotfixes=true" \
+        "${PACKAGE_NAME}-${NVIDIA_FABRICMANAGER_VERSION}*"
 
     # Prevent package from being updated after installation
     dnf_pin_packages "${PACKAGE_NAME}"

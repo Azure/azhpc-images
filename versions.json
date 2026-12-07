@@ -1010,7 +1010,7 @@
             "aarch64": {
                 "azure_vm_regular": {
                     "nvidia_vr200": {
-                        "version": "2.32.6-1+cuda13.5",
+                        "version": "2.32.7-1+cuda13.5",
                         "source": "public",
                         "rdmasharpplugins": {
                             "branch": "master",
@@ -1094,7 +1094,7 @@
             "aarch64": {
                 "azure_vm_regular": {
                     "nvidia_vr200": {
-                        "version": "1:4.7.1-2"
+                        "version": "1:4.8.0-2"
                     }
                 },
                 "version": "1:4.6.1-1"

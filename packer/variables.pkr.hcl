@@ -607,18 +607,25 @@ variable "sig_replication_regions" {
 }
 locals {
   # When enable_first_party_specifics is on and no explicit regions are provided,
-  # use the following pre-defined replication regions for internal workloads.
-  _sig_replication_regions_map = {
-    "MI300X"                 = ["westus", "francecentral", "eastus2euap"]
-    "NCv6"                   = ["centraluseuap", "westus2", "southeastasia"]
-    "GB200"                  = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
-    "GB200F"                 = ["southeastus5", "northeastus5", "centralus","westeurope", "eastus2euap"]
-    "A100"                   = ["southcentralus", "northcentralus", "westcentralus", "westus", "westus2", "westus3", "eastus", "eastus2", "centralus", "centraluseuap", "japaneast", "westeurope"]
-  }
+  # select defaults by GPU family, with a _baremetal_1p suffix for 1P baremetal targets.
+  # VR targets without a dedicated entry retain the generic region defaults.
+  # Avoid gpu_sku's A100 fallback for unknown VM sizes.
+  _sig_replication_key = format("%s%s",
+    lookup(local.vm_size_gpu_sku_map, local.target_vm_size, ""),
+    local.target_node_type == "baremetal_1p" ? "_baremetal_1p" : ""
+  )
+
   _sig_replication_default = ["southcentralus", "northcentralus", "westcentralus", "westus", "westus2", "westus3", "eastus", "eastus2", "centralus", "centraluseuap"]
+  _sig_replication_regions_map = {
+    "MI300X"             = ["westus", "francecentral", "eastus2euap"]
+    "NCv6"               = ["centraluseuap", "westus2", "southeastasia"]
+    "GB200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
+    "GB200_baremetal_1p" = ["southeastus5", "northeastus5", "centralus", "westeurope", "eastus2euap"]
+    "A100"               = concat(local._sig_replication_default, ["japaneast", "westeurope"])
+  }
 
   first_party_sig_replication_regions = concat(
-    try(local._sig_replication_regions_map[local.gpu_sku], local._sig_replication_default),
+    try(local._sig_replication_regions_map[local._sig_replication_key], local._sig_replication_default),
     [local.azure_location]
   )
   sig_replication_regions = (

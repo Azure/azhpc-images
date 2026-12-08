@@ -544,7 +544,7 @@
         "azurelinux3.0": {
             "aarch64": {
                 "imex": {
-                    "version": "580.159.04"
+                    "version": "580.196.07"
                 }
             }
         },

@@ -22,6 +22,9 @@ trap 'rm -f "${repo_config}"' EXIT
 
 echo "Configuring PMC HPC repository from ${repo_url}"
 curl -fsSL --retry 3 --connect-timeout 15 -o "${repo_config}" "${repo_url}"
-# Prefer HPC packages over other repositories, even when older. Lower values win.
-sed -i -E -e '/^[[:space:]]*priority[[:space:]]*=/d' -e '/^\[/a priority=10' "${repo_config}"
+# Prefer HPC only for WALA; leave all other packages on their existing repositories.
+sed -i -E \
+    -e '/^[[:space:]]*(priority|includepkgs)[[:space:]]*=/d' \
+    -e '/^\[/a priority=10\nincludepkgs=WALinuxAgent' \
+    "${repo_config}"
 install -m 0644 "${repo_config}" /etc/yum.repos.d/azurelinux-hpc.repo

@@ -14,6 +14,9 @@ NCCL_SOURCE=$(jq -r '.source // "public"' <<< $nccl_metadata)
 cuda_metadata=$(get_component_config "cuda")
 CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $cuda_metadata)
 
+# Leave one core free for sshd/agent, but never pass -j 0 on single-core VMs.
+MAKE_JOBS=$(( $(nproc) > 1 ? $(nproc) - 1 : 1 ))
+
 TARBALL="v${NCCL_VERSION}.tar.gz"
 NCCL_DOWNLOAD_URL=https://github.com/NVIDIA/nccl/archive/refs/tags/${TARBALL}
 
@@ -54,7 +57,7 @@ else
     tar -xvf ${TARBALL}
 
     pushd nccl-${NCCL_VERSION}
-    make -j $(( $(nproc) - 1 )) src.build
+    make -j ${MAKE_JOBS} src.build
     if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
         make pkg.debian.build
         pushd build/pkg/deb/
@@ -79,9 +82,9 @@ else
     else
         # RHEL-family: AlmaLinux, Rocky Linux, RHEL, etc.
         make pkg.redhat.build
-        rpm -i ./build/pkg/rpm/x86_64/libnccl-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm
-        rpm -i ./build/pkg/rpm/x86_64/libnccl-devel-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm
-        rpm -i ./build/pkg/rpm/x86_64/libnccl-static-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm
+        dnf install -y --nogpgcheck "./build/pkg/rpm/x86_64/libnccl-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm"
+        dnf install -y --nogpgcheck "./build/pkg/rpm/x86_64/libnccl-devel-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm"
+        dnf install -y --nogpgcheck "./build/pkg/rpm/x86_64/libnccl-static-${NCCL_VERSION}+cuda${CUDA_DRIVER_VERSION}.x86_64.rpm"
         dnf_pin_packages "libnccl*"
     fi
     popd
@@ -110,6 +113,8 @@ if [[ "$(sku_network_mode)" == "standard_ib" ]]; then
 
     if [[ "$DISTRIBUTION" == "azurelinux3.0" ]]; then
         libtoolize --verbose
+    elif [[ $DISTRIBUTION == almalinux10* ]] || [[ $DISTRIBUTION == rocky10* ]] || [[ $DISTRIBUTION == rhel10* ]]; then
+        dnf install -y patchelf
     fi
 
     ./autogen.sh
@@ -131,7 +136,7 @@ module load mpi/hpcx
 git clone https://github.com/NVIDIA/nccl-tests.git
 pushd nccl-tests
 write_repo_source_info "NCCL_TESTS" .
-make MPI=1 MPI_HOME=${HPCX_MPI_DIR} CUDA_HOME=/usr/local/cuda
+make -j ${MAKE_JOBS} MPI=1 MPI_HOME=${HPCX_MPI_DIR} CUDA_HOME=/usr/local/cuda
 popd
 mv nccl-tests /opt/.
 module unload mpi/hpcx
@@ -141,6 +146,13 @@ if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
     write_component_version "NCCL" "$(dpkg-query -W -f='${Version}' libnccl2 | sed 's/+cuda.*//')"
 else
     write_component_version "NCCL" "$NCCL_VERSION"
+fi
+
+if [[ $DISTRIBUTION == "ubuntu22.04" ]]; then
+    # patchelf is only needed at build time (nccl-rdma-sharp-plugins' make install
+    # runs patchelf --set-soname). The Jammy patchelf has a publishing-blocking CVE
+    # (USN-6036-1) whose fix requires Ubuntu Pro/ESM, so drop it from the image.
+    apt-get purge -y patchelf
 fi
 
 # Remove installation files

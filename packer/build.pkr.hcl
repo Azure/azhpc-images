@@ -55,6 +55,16 @@ build {
     ]
   }
 
+  provisioner "file" {
+    name = "Upload collection scripts shared with azhpc-diagnostics for build evidence"
+    sources = [
+      "${path.root}/../components/diagnostics/azhpc-collect-lib.sh",
+      "${path.root}/../components/diagnostics/azhpc-diagnostics-facts.py",
+      "${path.root}/../components/diagnostics/azhpc-diagnostics-analyze.py",
+    ]
+    destination = "/var/tmp/"
+  }
+
   provisioner "shell" {
     name            = "Collect pre-build baseline evidence"
     script          = "scripts/collect_build_evidence.sh"
@@ -67,6 +77,7 @@ build {
       "TARGET_VM_SIZE=${local.target_vm_size}",
       "BUILD_VM_SIZE=${local.build_vm_size}",
       "GPU_SKU=${local.gpu_sku}",
+      "GPU_PLATFORM=${local.gpu_platform}",
       "TARGET_NODE_TYPE=${local.target_node_type}",
       "INTERNAL_BITS_BLOB_NAME=${var.internal_bits_blob_name}",
     ]
@@ -81,6 +92,33 @@ build {
       "public_ip_name=$(az network public-ip list -g ${local.azure_resource_group} --query '[0].name' -o tsv)",
       "az network public-ip update -g ${local.azure_resource_group} -n $public_ip_name --ip-tags FirstPartyUsage=/Unprivileged",
     ]
+  }
+
+  provisioner "shell-local" {
+    name           = "(1P Ubuntu 22.04/24.04) Download MDE onboarding package"
+    except         = local.manual_mde_install ? [] : ["azure-arm.hpc"]
+    inline_shebang = var.default_inline_shebang
+    inline = [
+      "az storage blob download -f /tmp/WindowsDefenderATPOnboardingPackage.zip -c atponboardingpackage -n WindowsDefenderATPOnboardingPackage.zip --account-name azhpcstoralt --auth-mode login",
+      "unzip -o /tmp/WindowsDefenderATPOnboardingPackage.zip -d /tmp",
+      "chmod +r /tmp/MicrosoftDefenderATPOnboardingLinuxServer.py",
+      "rm -f /tmp/WindowsDefenderATPOnboardingPackage.zip",
+    ]
+  }
+
+  provisioner "file" {
+    name        = "(1P Ubuntu 22.04/24.04) Upload MDE onboarding package"
+    except      = local.manual_mde_install ? [] : ["azure-arm.hpc"]
+    source      = "/tmp/MicrosoftDefenderATPOnboardingLinuxServer.py"
+    destination = "/tmp/MicrosoftDefenderATPOnboardingLinuxServer.py"
+    generated   = true
+  }
+
+  provisioner "shell-local" {
+    name           = "(1P Ubuntu 22.04/24.04) Remove local MDE onboarding package"
+    except         = local.manual_mde_install ? [] : ["azure-arm.hpc"]
+    inline_shebang = var.default_inline_shebang
+    inline         = ["rm -f /tmp/MicrosoftDefenderATPOnboardingLinuxServer.py"]
   }
 
   provisioner "shell" {
@@ -102,6 +140,18 @@ build {
       "GB200_PARTUUID=${var.gb200_partuuid}",
       "REFRESH_MODE=${local.refresh_mode}",
       "DEBIAN_FRONTEND=noninteractive"
+    ]
+  }
+
+  provisioner "shell" {
+    name           = "(1P Ubuntu 22.04/24.04) Install and enroll MDE"
+    except         = local.manual_mde_install ? [] : ["azure-arm.hpc"]
+    inline_shebang = var.default_inline_shebang
+    inline = [
+      "set -o pipefail",
+      "curl -sSL https://raw.githubusercontent.com/microsoft/mdatp-xplat/refs/heads/master/linux/installation/mde_installer.sh | sudo bash -s -- --install --onboard /tmp/MicrosoftDefenderATPOnboardingLinuxServer.py --channel prod",
+      "sudo mdatp threat policy set --type potentially_unwanted_application --action off",
+      "rm -f /tmp/MicrosoftDefenderATPOnboardingLinuxServer.py",
     ]
   }
 
@@ -386,6 +436,8 @@ build {
     ]
   }
 
+  # Also writes /opt/azurehpc/diagnostics/build-manifest.json, which stays in the image so that
+  # azhpc-diagnostics can tell what hardware the image was built for.
   provisioner "shell" {
     name            = "Collect post-build evidence"
     script          = "scripts/collect_build_evidence.sh"
@@ -394,6 +446,12 @@ build {
       "IMAGE_EVIDENCE_PHASE=post-build",
       "IMAGE_EVIDENCE_RUN_NAME=${local.image_version}",
       "AZHPC_IMAGES_SSH_USERNAME=${local.ssh_username}",
+      "IMAGE_VERSION=${local.image_version}",
+      "TARGET_VM_SIZE=${local.target_vm_size}",
+      "BUILD_VM_SIZE=${local.build_vm_size}",
+      "GPU_SKU=${local.gpu_sku}",
+      "GPU_PLATFORM=${local.gpu_platform}",
+      "TARGET_NODE_TYPE=${local.target_node_type}",
     ]
   }
 

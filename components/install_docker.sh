@@ -10,34 +10,28 @@ fi
 
 # Install Moby Engine and CLI
 if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
-    if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        if [[ "${SKU}" == "VR200" && "${TARGET_NODE_TYPE:-azure_vm_regular}" == azure_vm_* ]]; then
-            moby_metadata=$(get_component_config "moby")
-            MOBY_VERSION=$(jq -r '.version' <<< "$moby_metadata")
-            moby_engine_version=$(apt-cache policy moby-engine | awk -v version="${MOBY_VERSION}-" '$1 ~ "^" version {print $1; exit}')
-            moby_cli_version=$(apt-cache policy moby-cli | awk -v version="${MOBY_VERSION}-" '$1 ~ "^" version {print $1; exit}')
-            apt-get install -y \
-                "moby-engine=${moby_engine_version}" \
-                "moby-cli=${moby_cli_version}" \
-                moby-buildx
-        else
-            apt-get install -y docker.io docker-buildx
-        fi
-    elif [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
+    if [[ "$DISTRIBUTION" != "ubuntu26.04" &&
+          "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
         # Baremetal aarch64: pin to a specific moby version from the baremetal package repo.
         moby_metadata=$(get_component_config "moby")
         MOBY_VERSION=$(jq -r '.version' <<< $moby_metadata)
         apt-get install -y moby-engine=${MOBY_VERSION}
         apt-get install -y moby-cli=${MOBY_VERSION}
     else
-        apt-get install -y moby-engine
-        apt-get install -y moby-cli
-        apt-get install -y moby-buildx
+        apt-get install -y moby-engine moby-cli moby-buildx
     fi
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     dnf install -y moby-engine
     dnf install -y moby-cli
     dnf install -y docker-buildx
+elif [[ $DISTRIBUTION == almalinux10* ]] || [[ $DISTRIBUTION == rocky10* ]] || [[ $DISTRIBUTION == rhel10* ]]; then
+    # Microsoft's moby-* packages are not (yet) published for EL10; use upstream
+    # Docker CE, which provides docker-ce (engine), docker-ce-cli, and
+    # docker-buildx-plugin for the EL10 family.
+    # Remove this once Microsoft publishes moby-* packages for EL10.
+    dnf install -y dnf-plugins-core
+    dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo
+    dnf install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 else
     # RHEL-family: AlmaLinux, Rocky Linux, RHEL, etc.
     # NOTE: on el8 the MS repo is marked with `module_hotfixes=1` by the
@@ -78,17 +72,16 @@ docker_version=$(docker --version | awk -F' ' '{print $3}')
 write_component_version "DOCKER" ${docker_version::-1}
 
 if [[ $DISTRIBUTION == ubuntu* ]]; then
-    if dpkg-query -W moby-engine &>/dev/null; then
-        moby_version=$(dpkg-query -W -f='${Version}' moby-engine)
-    elif [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        moby_version=$(dpkg-query -W -f='${Version}' docker.io)
-    else
-        moby_version=$(apt list --installed | grep moby-engine | awk -F' ' '{print $2}')
-    fi
+    moby_version=$(dpkg-query -W -f='${Version}' moby-engine)
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     moby_version=$(rpm -qa | grep moby | cut -d'-' -f3,4)
+elif [[ $DISTRIBUTION == almalinux10* ]] || [[ $DISTRIBUTION == rocky10* ]] || [[ $DISTRIBUTION == rhel10* ]]; then
+    moby_version=""
+    write_component_version "DOCKER_CE" "$(rpm -q --qf '%{VERSION}-%{RELEASE}' docker-ce)"
 else
     # RHEL-family: AlmaLinux, Rocky Linux, RHEL, etc.
     moby_version=$(dnf list installed | grep moby-engine | awk -F' ' '{print $2}')
 fi
-write_component_version "MOBY_ENGINE" ${moby_version}
+if [[ -n "${moby_version}" ]]; then
+    write_component_version "MOBY_ENGINE" ${moby_version}
+fi

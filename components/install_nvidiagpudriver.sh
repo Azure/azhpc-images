@@ -25,6 +25,10 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
         curl https://developer.download.nvidia.com/compute/cuda/repos/azl3/x86_64/cuda-azl3.repo > /etc/yum.repos.d/cuda-azl3.repo
     fi
 
+    # Prefer PMC (default priority 99) for overlaps, even if NVIDIA has a newer version.
+    # Keep NVIDIA's repo available for packages only it provides, such as the CUDA toolkit.
+    dnf config-manager --save --setopt='cuda-azl3*.priority=200' >/dev/null
+
     # Disable the NVIDIA CUDA repo during driver install -- all driver
     # packages come from PMC and the CUDA repo has an identically-named
     # 'cuda' meta-package that would conflict.
@@ -36,34 +40,40 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
 elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     # APT-based NVIDIA driver installation for Ubuntu
     NVIDIA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
+    # Use the first package in each list to report the installed driver version.
     if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
-        apt-get install -y \
-            "nvidia-dkms-open=${NVIDIA_DRIVER_VERSION}" \
-            "nvidia-headless-open=${NVIDIA_DRIVER_VERSION}" \
-            "nvidia-modprobe=${NVIDIA_DRIVER_VERSION}" \
-            "nvidia-persistenced=${NVIDIA_DRIVER_VERSION}"
+        # Use the headless driver for GPU compute without desktop graphics dependencies.
+        driver_packages=(nvidia-dkms-open nvidia-headless-open nvidia-modprobe nvidia-persistenced)
+        apt-get install -y "${driver_packages[@]/%/=${NVIDIA_DRIVER_VERSION}}"
     else
-        # Pin the driver version and install via APT packages
-        apt install nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION} -y
+        apt install -y "nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION}"
 
-        if [ "$SKU" = "V100" ]; then
+        if [[ "$SKU" == "V100" ]]; then
             # V100 requires proprietary kernel modules
-            apt install cuda-drivers -y
+            driver_packages=(cuda-drivers)
         elif [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
-            NVIDIA_GPU_DRIVER_MAJOR_VERSION=$(jq -r '.driver.major_version' <<< $nvidia_metadata)
-            apt install nvidia-dkms-$NVIDIA_GPU_DRIVER_MAJOR_VERSION-open nvidia-driver-$NVIDIA_GPU_DRIVER_MAJOR_VERSION-open nvidia-modprobe -y
+            driver_branch=${NVIDIA_DRIVER_VERSION#*:}
+            driver_branch=${driver_branch%%[.-]*}
+            if [[ ! "$driver_branch" =~ ^[1-9][0-9]*$ ]]; then
+                echo "ERROR: Cannot determine the NVIDIA driver branch from '${NVIDIA_DRIVER_VERSION}'." >&2
+                exit 1
+            fi
+            # NVIDIA removed the branch number from Ubuntu package names in R590.
+            branch_suffix=
+            if (( driver_branch < 590 )); then
+                branch_suffix="-$driver_branch"
+            fi
+            driver_packages=("nvidia-driver${branch_suffix}-open" "nvidia-dkms${branch_suffix}-open" nvidia-modprobe)
         else
-            # A100, H100, H200 use open kernel modules
-            apt install nvidia-open -y
+            driver_packages=(nvidia-open)
         fi
+        apt install -y "${driver_packages[@]}"
     fi
 
     if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        if [[ "$SKU" == "VR200" ]]; then
-            NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' nvidia-dkms-open | sed 's/-.*//')
-        else
-            NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' nvidia-open | sed 's/-.*//')
-        fi
+        NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' "${driver_packages[0]}")
+        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION#*:}
+        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION%-*}
     fi
 
     # Remove unused configuration file if created by the NVIDIA driver package

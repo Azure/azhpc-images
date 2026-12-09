@@ -38,6 +38,9 @@ The following values are the actual tags reported by the first GB200 U26 image.
 
 -  The upstream MDE (Microsoft Defender for Endpoint) installer does not yet recognize Ubuntu 26.04 and wrongly identify it as 18.04, so the image build temporarily downloaded and modified the installer script of MDE and make it accept Ubuntu 26.04 and handle it through the Debian 13-compatible path.
 -  NVIDIA computation stack upgrade: upgraded NVIDIA driver `580.167.08` to `610.57.04`, IMEX from `580.167.08-1` to `610.57.04-1`, and CUDA from `13.0` to `13.3`. The reason is that CUDA repo for Ubuntu26.04 only contains cuda-toolkit-13-3, whose compatability matrix indicates driver 610 should be used. 610 is a new feature branch.
+-  Ubuntu NVLink Rackscale uses driver package names without a branch number starting with R590. VR200 keeps its headless package set and exact package versions.
+- All Ubuntu 26.04 builds, including VR200, install `moby-engine`, `moby-cli`, and `moby-buildx` from Microsoft's Ubuntu 26.04 repository without pinning a specific Moby version.
+- HPC images load neighbor-cache settings (and larger socket buffers on NVLink Rackscale only) from `/etc/sysctl.d/99-zz-azure-hpc.conf`. It sorts after Ubuntu's `99-cloudimg-udp.conf`, so the tuned `net.core.rmem_max` takes precedence at boot.
 - CUDA Samples 13.3 renamed the top-level build output directory from `Samples` to `cpp`; the installer now selects the directory by version and fails with a clear error if the expected output is missing.
 - The fixed cargo and rustc version 1.82 are not available in Ubuntu26.04. We kept the fixed-version logic and selected the versions according to the Ubuntu distro version.
 - Kernel parameter `iommu.passthrough=1 irqchip.gicv3_nolpi=y arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 net.ifnames=0` is kept for gpu detection and performance tuning. Especially, without `irqchip.gicv3_nolpi=y` GPU cannot be detected with the following error: 

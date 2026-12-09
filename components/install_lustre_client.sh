@@ -24,25 +24,6 @@ echo --with-o2ib=no
 EOF
 }
 
-install_cuda_dkms_3_4_1_for_jammy_amd() {
-    local dkms_url=https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/dkms_3.4.1-1ubuntu1_all.deb
-    local dkms_sha256=16ce508e74cbe8426fe19c1c56de5ea6e9f3dbe05d85ba5cbf5a8a271d34c2be
-    local dkms_deb=$(basename "${dkms_url}")
-    local current_version
-
-    [[ "${DISTRIBUTION}" == "ubuntu22.04" && "${GPU:-}" == "AMD" ]] || return 0
-
-    current_version=$(dkms --version 2>/dev/null | sed -n 's/^dkms-\(.*\)$/\1/p' || true)
-    if [[ -n "${current_version}" ]] && dpkg --compare-versions "${current_version}" ge 3.4.1; then
-        return 0
-    fi
-
-    rm -f "./${dkms_deb}"
-    download_and_verify "${dkms_url}" "${dkms_sha256}"
-    apt-get install -y "./${dkms_deb}"
-    rm -f "./${dkms_deb}"
-}
-
 configure_lustre_dkms_skip_artifact() {
     local module=$1
     local module_version=$2
@@ -83,6 +64,50 @@ EOF
         "Ubuntu 22.04 ko2iblnd is record 11; --with-o2ib=no intentionally skips it."
 }
 
+# EL10.3 backports the ->mkdir() dentry return but not vfs_mkdir()'s, so Lustre's
+# HAVE_IOPS_MKDIR_RETURNS_DENTRY check picks the wrong ll_vfs_mkdir() variant.
+fix_lustre_vfs_mkdir_compat() {
+    local module=$1
+    local module_version=$2
+    local compat_h=/usr/src/${module}-${module_version}/lustre/include/lustre_compat.h
+    local kernel_version=$(uname -r)
+
+    [[ -f "${compat_h}" ]] || return 0
+    grep -q "define ll_vfs_mkdir" "${compat_h}" || return 0
+
+    if ! grep -q "azhpc: ll_vfs_mkdir by vfs_mkdir return type" "${compat_h}"; then
+        local fix
+        fix=$(cat <<'EOF'
+/* azhpc: ll_vfs_mkdir by vfs_mkdir return type */
+#undef ll_vfs_mkdir
+#define ll_vfs_mkdir(i, inode, de, mode) ({				\
+	long __ll_rc = (long)vfs_mkdir((i), (inode), (de), (mode));	\
+	struct dentry *__ll_de;						\
+	if (__builtin_types_compatible_p(				\
+		typeof(vfs_mkdir((i), (inode), (de), (mode))), int)) {	\
+		if (__ll_rc) {						\
+			dput((de));					\
+			__ll_de = ERR_PTR(__ll_rc);			\
+		} else {						\
+			__ll_de = (de);					\
+		}							\
+	} else {							\
+		__ll_de = (struct dentry *)__ll_rc;			\
+	}								\
+	__ll_de;							\
+})
+
+EOF
+)
+        FIX="${fix}" perl -0pi -e 's{(#endif /\* _LUSTRE_COMPAT_H \*/\s*)\z}{$ENV{FIX}\n$1}' "${compat_h}"
+        grep -q "azhpc: ll_vfs_mkdir by vfs_mkdir return type" "${compat_h}"
+    fi
+
+    if ! dkms status -m "${module}" -v "${module_version}" -k "${kernel_version}" | grep -q ": installed"; then
+        dkms install -m "${module}" -v "${module_version}" -k "${kernel_version}"
+    fi
+}
+
 if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     source /etc/lsb-release
     UBUNTU_VERSION=$(cat /etc/os-release | grep VERSION_ID | cut -d= -f2 | cut -d\" -f2)
@@ -104,7 +129,6 @@ if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     # Pre-creating that conffile makes noninteractive dpkg stop at a prompt.
     apt-get install -y "${LUSTRE_CLIENT_PACKAGE}"
     if [[ $UBUNTU_VERSION == 22.04 ]]; then
-        install_cuda_dkms_3_4_1_for_jammy_amd
         configure_legacy_lustre_dkms_no_o2ib "${LUSTRE_VERSION}"
     else
         configure_lustre_dkms_no_o2ib_with_tr_workaround /etc/sysconfig/dkms-lustre
@@ -117,14 +141,12 @@ else
     OS_MAJOR_VERSION=$(sed -n 's/^VERSION_ID="\([0-9]\+\).*/\1/p' /etc/os-release)
     REPO_PATH=/etc/yum.repos.d/amlfs.repo
 
-    rpm --import https://packages.microsoft.com/keys/microsoft.asc
-
     echo -e "[amlfs]" > ${REPO_PATH}
     echo -e "name=Azure Lustre Packages" >> ${REPO_PATH}
     echo -e "baseurl=https://packages.microsoft.com/yumrepos/amlfs-el${OS_MAJOR_VERSION}" >> ${REPO_PATH}
     echo -e "enabled=1" >> ${REPO_PATH}
     echo -e "gpgcheck=1" >> ${REPO_PATH}
-    echo -e "gpgkey=https://packages.microsoft.com/keys/microsoft.asc" >> ${REPO_PATH}
+    echo -e "gpgkey=https://packages.microsoft.com/keys/microsoft.asc https://packages.microsoft.com/keys/microsoft-2025.asc" >> ${REPO_PATH}
 
     LUSTRE_PACKAGES=(
         "lustre-client-dkms-${LUSTRE_VERSION_UNDERSCORE}"
@@ -134,6 +156,7 @@ else
     configure_lustre_dkms_skip_artifact lustre-client "${LUSTRE_VERSION_UNDERSCORE}" 3 \
         "EL ko2iblnd is record 3; --with-o2ib=no intentionally skips it."
     dnf install -y --disableexcludes=main --refresh "${LUSTRE_PACKAGES[@]}"
+    fix_lustre_vfs_mkdir_compat lustre-client "${LUSTRE_VERSION_UNDERSCORE}"
     check_dkms_status lustre-client
     LUSTRE_VERSION=${LUSTRE_VERSION_UNDERSCORE}
 fi

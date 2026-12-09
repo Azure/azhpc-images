@@ -195,7 +195,7 @@ EOF
             echo "ERROR: failed to build ${hpcx_provides_openmpi_marker} marker RPM" >&2
             exit 1
         fi
-        rpm -Uvh --replacepkgs "${marker_rpm}"
+        dnf install -y --nogpgcheck "${marker_rpm}"
         rm -rf "${rpm_topdir}"
     fi
     if [ "$1" = "V100" ]; then
@@ -226,9 +226,33 @@ fi
 
 write_component_version "DCGM" ${DCGM_VERSION}
 
-# Enable the dcgm service
+# dcgmi mndiag runs the mpirun in nv-hostengine's DCGM_MNDIAG_MPIRUN_PATH. The multinode
+# package's generator points it at a distro Open MPI this image doesn't have, so run
+# nv-hostengine through a wrapper that loads mpi/hpcx and takes mpirun from it.
+# - UCX needs unlimited memlock, which systemd services don't get from limits.conf.
+DCGM_UNIT_FILE=$(systemctl show -p FragmentPath --value nvidia-dcgm.service)
+DCGM_HOSTENGINE_CMD=$(sed -n 's/^ExecStart=//p' "${DCGM_UNIT_FILE}" | tail -n1)
+if [[ "${DCGM_HOSTENGINE_CMD}" != */nv-hostengine* ]]; then
+    echo "ERROR: could not find the nv-hostengine ExecStart in ${DCGM_UNIT_FILE}" >&2
+    exit 1
+fi
+DCGM_EXEC_START="/bin/bash -c 'source /etc/profile.d/modules.sh && module load mpi/hpcx && export DCGM_MNDIAG_MPIRUN_PATH=\"\$\$(command -v mpirun)\" && exec ${DCGM_HOSTENGINE_CMD}'"
+mkdir -p /etc/systemd/system/nvidia-dcgm.service.d
+cat > /etc/systemd/system/nvidia-dcgm.service.d/99-mndiag-hpcx.conf <<EOF
+[Service]
+LimitMEMLOCK=infinity
+UnsetEnvironment=DCGM_MNDIAG_MPIRUN_PATH LD_LIBRARY_PATH
+Environment="OMPI_MCA_mca_base_env_list=LD_LIBRARY_PATH;PATH"
+Restart=always
+# Empty ExecStart= clears the packaged command; non-oneshot units allow only one.
+ExecStart=
+ExecStart=${DCGM_EXEC_START}
+EOF
+systemctl daemon-reload
+
+# Enable the dcgm service; restart so an instance started by the package picks up the drop-in
 systemctl --now enable nvidia-dcgm
-systemctl start nvidia-dcgm
+systemctl restart nvidia-dcgm
 # Check if the service is active
 systemctl is-active --quiet nvidia-dcgm
 error_code=$?

@@ -11,11 +11,9 @@ curl -fsSL \
     -o "$KVP_SOURCE_FILE"
 install -m 0644 "$KVP_SOURCE_FILE" "$DEST_DIR/kvp_client.c"
 
-gcc \
-    -std=gnu89 \
+gcc -std=gnu17 -fpermissive \
     -Wno-implicit-int \
     -Wno-implicit-function-declaration \
-    "$DEST_DIR/kvp_client.c" \
-    -o "$DEST_DIR/kvp_client"
-
-rm -f "$KVP_SOURCE_FILE"
+    -Wno-int-conversion \
+    -Wno-return-mismatch \
+    $DEST_DIR/kvp_client.c -o $DEST_DIR/kvp_client

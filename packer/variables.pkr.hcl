@@ -148,7 +148,7 @@ locals {
     "Standard_ND128isr_NDR_GB200_v6"        = "GB200"
     "Standard_ND128isr_GB300_v6"            = "GB200"
     "ND144ISR_ETH_GB200_METAL_V6"           = "GB200"
-    "Standard_ND128isr_VR200_v6"            = "VR200"
+    "Standard_ND168isr_VR_NVL72_v7"         = "VR200"
     "ND144ISR_ETH_VR200_METAL_V6"           = "VR200"
     "Standard_NC144lds_xl_RTXPRO6000BSE_v6" = "NCv6"
   }

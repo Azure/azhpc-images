@@ -621,6 +621,7 @@ locals {
     "NCv6"               = ["centraluseuap", "westus2", "southeastasia"]
     "GB200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
     "GB200_baremetal_1p" = ["southeastus5", "northeastus5", "centralus", "westeurope", "eastus2euap"]
+    "VR200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope","canadacentral"]
     "A100"               = concat(local._sig_replication_default, ["japaneast", "westeurope"])
   }
 

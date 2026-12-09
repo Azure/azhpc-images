@@ -276,6 +276,7 @@ build {
       "NVLINK_RACKSCALE=${local.nvlink_rackscale}",
       "KERNEL_VERSION=${local.kernel_version}",
       "REFRESH_MODE=${local.refresh_mode}",
+      "AZHPC_DEFER_NETWORK_RESTART=${local.os_family == "azurelinux" && local.distro_version == "3.0" && local.target_node_type == "azure_vm_regular"}",
     ]
     inline = [
       "cd /home/${local.ssh_username}/azhpc-images/distros/${local.os_script_folder_name}/; if [[ \"${local.target_node_type}\" == \"baremetal_1p\" ]]; then bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku} \"${var.ado_access_token}\" \"${local.baremetal_1p_login_user}\" \"${var.baremetal_1p_login_passwd}\"; else bash ${local.install_script_name} ${local.gpu_platform} ${local.gpu_sku}; fi",
@@ -291,6 +292,23 @@ build {
     pause_after       = "5m"
     inline = [
       "(sleep 5; sudo shutdown -r now) &"
+    ]
+  }
+
+  provisioner "shell" {
+    name           = "(Azure Linux 3.0) Verify networking after the post-install reboot"
+    except         = (!var.skip_hpc && !local.refresh_mode && local.os_family == "azurelinux" && local.distro_version == "3.0" && local.target_node_type == "azure_vm_regular") ? [] : ["azure-arm.hpc"]
+    inline_shebang = var.default_inline_shebang
+    inline = [
+      "test -s /var/tmp/azhpc-network-config.boot-id",
+      "test \"$(cat /var/tmp/azhpc-network-config.boot-id)\" != \"$(cat /proc/sys/kernel/random/boot_id)\"",
+      "systemctl is-active --quiet systemd-networkd",
+      "networkctl --no-pager status",
+      "ip -4 route show default | grep -q '^default '",
+      "getent ahostsv4 packages.microsoft.com",
+      "getent ahostsv4 github.com",
+      "for chain in INPUT OUTPUT FORWARD; do sudo iptables -S \"$chain\" | grep -Fx -- \"-P $chain ACCEPT\"; done",
+      "sudo rm /var/tmp/azhpc-network-config.boot-id",
     ]
   }
 

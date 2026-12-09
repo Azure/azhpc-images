@@ -23,7 +23,12 @@ UseDomains=yes
 UseDomains=yes
 EOF
 
-systemctl restart systemd-networkd
+if [[ "${AZHPC_DEFER_NETWORK_RESTART:-false}" == "true" ]]; then
+    # Packer applies this configuration at its controlled post-install reboot.
+    echo "Deferring systemd-networkd restart until the post-install reboot."
+else
+    systemctl restart systemd-networkd
+fi
 systemctl is-active systemd-networkd
 
 # Reset kernel firewall defaults
@@ -40,3 +45,7 @@ systemctl disable iptables
 iptables -P INPUT ACCEPT
 iptables -P OUTPUT ACCEPT
 iptables -P FORWARD ACCEPT
+
+if [[ "${AZHPC_DEFER_NETWORK_RESTART:-false}" == "true" ]]; then
+    cat /proc/sys/kernel/random/boot_id > /var/tmp/azhpc-network-config.boot-id
+fi

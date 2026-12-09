@@ -307,7 +307,9 @@ build {
       "ip -4 route show default | grep -q '^default '",
       "getent ahostsv4 packages.microsoft.com",
       "getent ahostsv4 github.com",
-      "for chain in INPUT OUTPUT FORWARD; do sudo iptables -S \"$chain\" | grep -Fx -- \"-P $chain ACCEPT\"; done",
+      # Docker manages the FORWARD policy after startup; check host traffic only.
+      "for chain in INPUT OUTPUT; do sudo iptables -S \"$chain\" | grep -Fx -- \"-P $chain ACCEPT\"; done",
+      "sudo iptables -S FORWARD",
       "sudo rm /var/tmp/azhpc-network-config.boot-id",
     ]
   }

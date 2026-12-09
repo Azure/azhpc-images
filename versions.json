@@ -97,6 +97,19 @@
                 "sha256": "59150518897d998d19c87c814550d8b2c70c344053201d24f393f3df165e7825",
                 "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.2.3/host/doca-host-3.2.3-019000_25.10_rhel9.x86_64.rpm"
             }
+        },
+        "azurelinux3.0": {
+            "_comment": "Only doca-sosreport comes from DOCA (install_mofed.sh), and only from DOCA 3.3.0 on; the OFED stack is Azure Linux's own.",
+            "x86_64": {
+                "version": "3.2.3",
+                "sha256": "794220ff07dc1fe63fa1e622bb80b9c676da4fd2f9ad0db578e15e3f84267c17",
+                "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.2.3/host/doca-host-3.2.3-019000_25.10_azurelinux30.x86_64.rpm"
+            },
+            "aarch64": {
+                "version": "3.5.0",
+                "sha256": "9b35de4a5aa421f3488719480a95f210ab70ff22f0837986202f1a021ad096b2",
+                "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.5.0/host/doca-host-3.5.0-082000_26.07_azurelinux30.aarch64.rpm"
+            }
         }
     },
     "hpcx": {
@@ -198,14 +211,14 @@
             "x86_64": {
                 "azure_vm_regular": {
                     "nvidia_v100": {
-                        "version": "2.24.1",
-                        "sha256": "e21eadd223541b887cf3cf4a4b21cd03c2bd867cfbf07ec00d64ac0411b63923",
-                        "url": "https://content.mellanox.com/hpc/hpc-x/v2.24.1_cuda12/hpcx-v2.24.1-gcc-doca_ofed-redhat9-cuda12-x86_64.tbz"
+                        "version": "2.25.3",
+                        "sha256": "219e9841760793e7dbb0f376b948978cab8a4ef946e773e61ceb724f0dde66c8",
+                        "url": "https://content.mellanox.com/hpc/hpc-x/v2.25.3_cuda12/hpcx-v2.25.3-gcc-doca_ofed-redhat9-cuda12-x86_64.tbz"
                     }
                 },
-                "version": "2.24.1",
-                "sha256": "d2bf870830c88d096a209fc33bb7af7643e755b660e43fe60a3e6139af1d3016",
-                "url": "https://content.mellanox.com/hpc/hpc-x/v2.24.1_cuda13/hpcx-v2.24.1-gcc-doca_ofed-redhat9-cuda13-x86_64.tbz"
+                "version": "2.25.1",
+                "sha256": "32d26857bd9c6aa47795b0eb354773b465d44e30784587258da0c91a8081df63",
+                "url": "https://content.mellanox.com/hpc/hpc-x/v2.25.1_cuda13/hpcx-v2.25.1-gcc-doca_ofed-redhat9-cuda13-x86_64.tbz"
             },
             "aarch64": {
                 "version": "2.25.1",
@@ -345,9 +358,9 @@
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "2.3.7-2",
-                "sha256": "03fc160c81a1d522b1e7c6723841e27fcab04d527484e4242d3e66d7c5024205",
-                "url": "http://mvapich.cse.ohio-state.edu/download/mvapich/mv2/mvapich2-2.3.7-2.tar.gz"
+                "version": "4.1",
+                "sha256": "25a53d3725b669e2c648158fb7c9fc5b1388953f3a2f949748586c447d0e43ee",
+                "url": "https://mvapich.cse.ohio-state.edu/download/mvapich/mv2/mvapich-4.1.tar.gz"
             }
         },
         "ubuntu24.04": {
@@ -946,8 +959,8 @@
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "2.30.4-1",
-                "sha256": "fe12cb244a4aea4c802d0a18d1072e10f102fc39c2530a8251c2abdaeea9ecba",
+                "version": "2.32.6-1",
+                "sha256": "237a642c6b29bdff660292b951087a58c1781d585ceb632d54efc1be6fc2000f",
                 "rdmasharpplugins": {
                     "branch": "master",
                     "commit": "7daa9c64a2c496804c1d7a9284ca55b699716036"
@@ -957,8 +970,8 @@
                 "version": "2.30.4-1",
                 "sha256": "fe12cb244a4aea4c802d0a18d1072e10f102fc39c2530a8251c2abdaeea9ecba",
                 "rdmasharpplugins": {
-                    "branch": "v2.7.x",
-                    "commit": "b246b19c264fc1a673db098cc2535a0d1a0a10fd"
+                    "branch": "master",
+                    "commit": "7daa9c64a2c496804c1d7a9284ca55b699716036"
                 }
             }
         },
@@ -1035,7 +1048,7 @@
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "4.7.0"
+                "version": "4.8.0"
             },
             "aarch64": {
                 "version": "4.7.0"

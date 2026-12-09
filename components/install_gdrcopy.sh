@@ -38,11 +38,22 @@ else
                             gdrcopy-service
             GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.aarch64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
         else
+            # V100 runs the proprietary NVIDIA driver (cuda); gdrcopy-kmod is built for
+            # the open driver (cuda-open), so V100 needs the proprietary gdrdrv module.
+            if [ "$SKU" = "V100" ]; then
+                gdrcopy_kmod=gdrcopy-proprietary-kmod
+            else
+                gdrcopy_kmod=gdrcopy-kmod
+            fi
+            # gdrcopy_sanity and the other test tools ship per CUDA version (e.g. gdrcopy-tests-13-0).
+            cuda_metadata=$(get_component_config "cuda")
+            CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< "$cuda_metadata")
             # Install gdrcopy kmod and devel packages from PMC
             dnf install -y gdrcopy \
-                            gdrcopy-kmod \
+                            "${gdrcopy_kmod}" \
                             gdrcopy-devel \
-                            gdrcopy-service
+                            gdrcopy-service \
+                            "gdrcopy-tests-${CUDA_DRIVER_VERSION//./-}"
             GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.x86_64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
         fi
 

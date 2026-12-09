@@ -707,7 +707,7 @@
                     }
                 }
             },
-            "common": {
+            "x86_64": {
                 "driver": {
                     "version": "13.3",
                     "distribution": "ubuntu2604"

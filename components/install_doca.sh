@@ -264,10 +264,6 @@ PIN
     configure_doca_dkms_patches mlnx-ofed-kernel
     apt-get -y install doca-ofed
     check_dkms_status mlnx-ofed-kernel iser isert srp
-    if [[ "${DISTRIBUTION}" == "ubuntu26.04" &&
-          "${ARCHITECTURE}" == "aarch64" ]]; then
-        check_dkms_status xpmem
-    fi
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     download_and_verify $DOCA_URL $DOCA_SHA256
     dnf install -y --nogpgcheck "$(realpath "${DOCA_FILE}")"

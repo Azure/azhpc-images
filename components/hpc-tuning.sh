@@ -81,7 +81,6 @@ if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DIS
     sudo systemctl daemon-reexec
 fi
 
-# Enable reclaim mode, except on VR200 where it should remain disabled.
 echo "vm.zone_reclaim_mode = 1" >> /etc/sysctl.conf
 echo "sunrpc.tcp_max_slot_table_entries = 128" >> /etc/sysctl.conf
 

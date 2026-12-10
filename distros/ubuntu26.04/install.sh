@@ -23,6 +23,12 @@ if [[ "$SKU" == "V100" ]]; then
     exit 1
 fi
 
+# Only VR200 has the required Ubuntu 26.04 rackscale component configuration.
+if [[ "$SKU" == "GB200" || "$SKU" == "NCv6" ]]; then
+    echo "##[error]$SKU is not supported on Ubuntu 26.04 yet."
+    exit 1
+fi
+
 source ../../utils/set_properties.sh
 source ${UTILS_DIR}/utilities.sh
 

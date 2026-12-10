@@ -46,6 +46,8 @@ packer init .
 packer build --var 'target_vm_size=Standard_ND96asr_v4' --var 'os_family=ubuntu' --var 'distro_version=24.04' --var 'azure_location=southcentralus' --on-error=run-cleanup-provisioner .
 ```
 
+MVAPICH uses an explicit optimization list (`O2,ndebug,alwaysinline,sse2,avx`) instead of `--enable-fast=yes` to avoid enabling AVX-512 based on the build VM's CPU. This keeps MVAPICH and its OSU benchmarks compatible with targets such as NDv4 when built on AVX-512-capable general-purpose VMs. Existing images must be rebuilt to pick up this change.
+
 # Kernel Update/Patching
 
 Historically, OS kernel updates broke compatibility of HPC components we install (e.g., Lustre), so the kernel was excluded from updates. Lustre was the last component tightly coupled to a specific kernel version, and it has since been switched to DKMS. As a result, the kernel is **no longer locked by default** in our HPC images, and kernel updates are now allowed.

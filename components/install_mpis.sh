@@ -240,7 +240,9 @@ for pkgconfig_dir in "${HPCX_SYSTEM_PKGCONFIG_DIRS[@]}"; do
     done
 done
 
-if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]] || [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
+# Skip Azure Linux: it installs no UCX packages, and with none installed, versionlock would
+# lock every UCX version its repos offer.
+if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]]; then
     # exclude ucx from updates
     dnf_pin_packages "ucx*"
 fi

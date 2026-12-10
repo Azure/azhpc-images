@@ -490,6 +490,47 @@ function verify_nccl_installation {
     module unload mpi/hpcx
 }
 
+function verify_nvshmem_installation {
+    (
+        set -euo pipefail
+
+        [[ -n "${VERSION_NVSHMEM:-}" && "${VERSION_NVSHMEM}" != null ]]
+        source /etc/profile.d/nvshmem.sh
+        module load mpi/hpcx
+
+        local nvshmem_version sample_output sample_status=0
+        nvshmem_version=$("${NVSHMEM_HOME}/bin/nvshmem-info" -n)
+        printf '%s\n' "${nvshmem_version}"
+        grep -Fxq "NVSHMEM v${VERSION_NVSHMEM}" <<< "${nvshmem_version}"
+        [[ -s "${NVSHMEM_HOME}/include/nvshmem.h" ]]
+        [[ -s "${NVSHMEM_HOME}/include/nvshmemx.h" ]]
+        [[ -s "${NVSHMEM_HOME}/lib/libnvshmem_host.so" ]]
+        [[ -s "${NVSHMEM_HOME}/lib/libnvshmem_device.a" ]]
+
+        # Use the official prebuilt example shipped in the pinned NVSHMEM archive.
+        [[ -x "${NVSHMEM_HOME}/bin/examples/dev-guide-ring-mpi" ]]
+        sample_output=$(timeout --signal=TERM --kill-after=15s 120s \
+            mpirun -np 4 --allow-run-as-root --map-by ppr:4:node \
+            -mca coll_hcoll_enable 0 \
+            -x LD_LIBRARY_PATH -x NVSHMEM_HOME -x CUDA_DEVICE_ORDER=PCI_BUS_ID \
+            "${NVSHMEM_HOME}/bin/examples/dev-guide-ring-mpi" 2>&1) || sample_status=$?
+        printf '%s\n' "${sample_output}"
+        [[ "${sample_status}" -eq 0 ]]
+
+        # The example only prints results. Require one correct result per PE.
+        awk '
+            /^[0-9]+: received message -?[0-9]+$/ {
+                pe = $1 + 0
+                if (pe >= 4 || $4 != (pe + 3) % 4 || seen[pe]++) exit 1
+                count++
+            }
+            END { if (count != 4) exit 1 }
+        ' <<< "${sample_output}"
+    )
+    check_exit_code "NVSHMEM ${VERSION_NVSHMEM:-unknown} GPU ring sample" \
+        "NVSHMEM version, library loading, or official GPU ring example failed"
+}
+
 function verify_rocm_installation {
     # Verify AMD GPU Driver installation
     # Verify if ROCM is installed

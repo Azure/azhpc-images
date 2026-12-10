@@ -70,6 +70,7 @@ function test_component {
         check_hyperv_devices) verify_hyperv_devices;;
         check_cuda) verify_cuda_installation;;
         check_nccl) verify_nccl_installation;;
+        check_nvshmem) verify_nvshmem_installation;;
         check_rocm) verify_rocm_installation;;
         check_rccl) verify_rccl_installation;;
         check_aocl) verify_aocl_installation;;

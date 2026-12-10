@@ -27,11 +27,27 @@ configure_doca_dkms_patches() {
     local patch_dir=/etc/dkms/${dkms_module}/patches
 
     mkdir -p "${patch_dir}"
+    rm -f "${dkms_conf}"
     # V100's proprietary nvidia-peermem cannot use GPL-only exports.
     if [[ "${SKU}" != "V100" ]]; then
         cp "${COMPONENT_DIR}/patches/mlnx-ofa-kernel-peer-mem-gpl.patch" "${patch_dir}/peer-mem-gpl.patch"
         cat > "${dkms_conf}" <<'EOF'
 PATCH+=("peer-mem-gpl.patch")
+EOF
+    fi
+
+    if [[ "${dkms_module}" == "mlnx-ofed-kernel" ]]; then
+        cp "${COMPONENT_DIR}/patches/mlnx-ofed-kernel-xsk-tx-metadata.patch" "${patch_dir}/xsk-tx-metadata.patch"
+        cat >> "${dkms_conf}" <<'EOF'
+# Regenerate the compatibility probes after applying the rdma.m4 patch.
+PRE_BUILD="${PRE_BUILD} --force-autogen"
+_mlnx_source="$source_tree/$module-$module_version"
+_mlnx_tx="$_mlnx_source/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c"
+if [[ -f "$_mlnx_tx" ]] && \
+   grep -Fq 'xsk_buff_get_metadata(pool, desc.addr);' "$_mlnx_tx" && \
+   ! grep -Fq 'xsk_buff_get_metadata(pool, desc.addr,' "$_mlnx_tx"; then
+    PATCH+=("xsk-tx-metadata.patch")
+fi
 EOF
     fi
 
@@ -229,6 +245,8 @@ Pin-Priority: -1
 PIN
 
     apt-get update
+    # MOFED must regenerate compat/configure to detect the kernel's XSK API.
+    apt-get -y install autoconf automake
     install_hpcx_doca_ofed_deps_apt_marker
     configure_doca_dkms_patches mlnx-ofed-kernel
     configure_mlnx_ofed_kernel_dkms_xdp_patch

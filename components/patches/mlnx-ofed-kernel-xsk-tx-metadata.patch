@@ -1,0 +1,41 @@
+Subject: [PATCH] mlx5e: probe 3-arg xsk_buff_get_metadata() and pass desc.options
+
+Backport of Azure/azhpc-images commit 6daf57274cfb458fef7d60f6b45208e36af68790.
+
+Ubuntu linux-azure 6.8.0-1074 and later backport the third options argument
+to xsk_buff_get_metadata(). XDP_TX_METADATA is also defined on older
+two-argument kernels, so probe the signature instead of the flag or version.
+Regenerate compat/configure with --force-autogen before building.
+
+diff --git a/compat/config/rdma.m4 b/compat/config/rdma.m4
+--- a/compat/config/rdma.m4
++++ b/compat/config/rdma.m4
+@@ -4015,6 +4015,13 @@
+ 		return 0;
+ 	])
+ 
++	MLNX_RDMA_TEST_CASE(HAVE_XSK_BUFF_GET_METADATA_3_PARAMS, [xsk_buff_get_metadata takes 3 parameters], [
++		#include <net/xdp_sock_drv.h>
++	],[
++		struct xsk_tx_metadata *meta = xsk_buff_get_metadata(NULL, 0, 0);
++		return meta != NULL;
++	])
++
+ 	MLNX_RDMA_TEST_CASE(HAVE_XSK_TX_METADATA_OPS, [struct xsk_tx_metadata_ops is defined], [
+ 		#include <net/xdp_sock.h>
+ 	],[
+diff --git a/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c b/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
+--- a/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
++++ b/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
+@@ -121,7 +121,11 @@
+ #endif
+ 		xdptxd.len = desc.len;
+ #ifdef HAVE_XSK_TX_METADATA_OPS
++#ifdef HAVE_XSK_BUFF_GET_METADATA_3_PARAMS
++		meta = xsk_buff_get_metadata(pool, desc.addr, desc.options);
++#else
+ 		meta = xsk_buff_get_metadata(pool, desc.addr);
++#endif
+ #endif
+ 
+ #ifdef HAVE_XSK_BUFF_ALLOC

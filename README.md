@@ -52,6 +52,8 @@ Historically, OS kernel updates broke compatibility of HPC components we install
 
 Ubuntu images, including AMD and AKS host images, configure the CUDA APT repository and install its latest DKMS package through [install_cuda_repo_and_dkms.sh](components/install_cuda_repo_and_dkms.sh) before installing kernel modules. A DKMS-specific APT preference favors NVIDIA's more up-to-date prebuilt package. On AMD images, all other packages from the CUDA repository are blocked by an APT pin; NVIDIA images retain the CUDA keyring's normal repository preferences. RHEL-family DKMS installation is unchanged.
 
+Ubuntu OFED builds probe whether `xsk_buff_get_metadata()` takes two or three arguments and apply a compatibility patch through DKMS. This allows full builds on updated Azure kernels such as `6.8.0-1077-azure` without downgrading the kernel, while retaining support for older kernels such as `6.8.0-1073-azure`. The installer provides Autoconf and Automake and regenerates the compatibility probes for subsequent DKMS rebuilds as well. To validate a full rebuild, use `refresh_mode=false` and `skip_prerequisites=false`; a refresh of an existing HPC image does not exercise the same installation path.
+
 If you prefer to keep the kernel from updating (e.g., to avoid a kernel update potentially breaking your environment), you can lock it yourself on the running VM:
 
 - **AlmaLinux / Rocky Linux (dnf):**

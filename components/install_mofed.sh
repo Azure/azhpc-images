@@ -89,7 +89,6 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     isert \
                     knem \
                     knem-modules \
-                    ucx-knem \
                     mlnx-nfsrdma \
                     srp \
                     xpmem \
@@ -97,6 +96,8 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     fi     
 
 
+    # No UCX packages: as on Ubuntu, HPC-X's UCX is the only one. Open MPI would load a copy in
+    # /usr/lib instead, since Azure Linux's pmix puts /usr/lib in Open MPI's RUNPATH.
     dnf install -y libibumad \
                     infiniband-diags \
                     libibverbs \
@@ -118,14 +119,6 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     mlnx-iproute2 \
                     multiperf \
                     srp_daemon \
-                    ucx \
-                    ucx-cma \
-                    ucx-devel \
-                    ucx-ib \
-                    ucx-ib-mlx5 \
-                    ucx-rdmacm \
-                    ucx-static \
-                    ucx-xpmem \
                     libunwind \
                     libunwind-devel
 

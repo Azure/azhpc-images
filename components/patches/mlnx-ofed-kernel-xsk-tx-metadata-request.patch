@@ -1,0 +1,138 @@
+Subject: [PATCH] mlx5e: adapt AF_XDP TX metadata requests to the kernel API
+
+DOCA 3.4.0 / OFED 26.04.OFED.26.04.0.8.6.1-1 uses the three-argument
+xsk_tx_metadata_request(), while Ubuntu 7.0.0-1024-azure requires the
+buffer pool and a pointer to the metadata pointer.
+
+Probe the helper signature at each DKMS build, using --force-autogen
+from install_doca.sh. Retain the three-argument call on older kernels.
+Pass metadata by reference through the internal transmit callbacks so
+kernel validation or timestamp filtering can clear it before AF_XDP
+completion metadata is saved. XDP_TX/REDIRECT keep passing NULL.
+
+This complements xsk-tx-metadata.patch, which adapts the independent
+xsk_buff_get_metadata() helper. Skip this patch when OFED already has
+HAVE_XSK_TX_METADATA_REQUEST_4_PARAMS support.
+
+diff --git a/compat/config/rdma.m4 b/compat/config/rdma.m4
+--- a/compat/config/rdma.m4
++++ b/compat/config/rdma.m4
+@@ -3386,6 +3386,14 @@
+ 		return 0;
+ 	])
+ 
++	MLNX_RDMA_TEST_CASE(HAVE_XSK_TX_METADATA_REQUEST_4_PARAMS, [xsk_tx_metadata_request takes 4 parameters], [
++		#include <net/xdp_sock_drv.h>
++	],[
++		struct xsk_tx_metadata *meta = NULL;
++		xsk_tx_metadata_request(NULL, &meta, NULL, NULL);
++		return 0;
++	])
++
+ 	MLNX_RDMA_TEST_CASE(HAVE_XSK_UMEM_ADJUST_OFFSET, [xsk_umem_adjust_offset is defined], [
+ 		#include <net/xdp_sock.h>
+ 	],[
+diff --git a/drivers/net/ethernet/mellanox/mlx5/core/en.h b/drivers/net/ethernet/mellanox/mlx5/core/en.h
+--- a/drivers/net/ethernet/mellanox/mlx5/core/en.h
++++ b/drivers/net/ethernet/mellanox/mlx5/core/en.h
+@@ -551,7 +551,7 @@
+ typedef bool (*mlx5e_fp_xmit_xdp_frame)(struct mlx5e_xdpsq *,
+ 					struct mlx5e_xmit_data *,
+ 					int,
+-					struct xsk_tx_metadata *);
++					struct xsk_tx_metadata **);
+ 
+ struct mlx5e_xdpsq {
+ 	/* data path */
+diff --git a/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c b/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c
+--- a/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c
++++ b/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c
+@@ -613,13 +613,30 @@
+ 	return MLX5E_XDP_CHECK_OK;
+ }
+ 
++#ifdef HAVE_XSK_TX_METADATA_OPS
++static void mlx5e_xsk_tx_metadata_request(struct mlx5e_xdpsq *sq,
++					 struct xsk_tx_metadata **meta, void *priv)
++{
++	/* XDP_TX and XDP_REDIRECT have no AF_XDP metadata pointer. */
++	if (!meta)
++		return;
++
++#ifdef HAVE_XSK_TX_METADATA_REQUEST_4_PARAMS
++	/* Preserve metadata validation and timestamp filtering for completion. */
++	xsk_tx_metadata_request(sq->xsk_pool, meta, &mlx5e_xsk_tx_metadata_ops, priv);
++#else
++	xsk_tx_metadata_request(*meta, &mlx5e_xsk_tx_metadata_ops, priv);
++#endif
++}
++#endif
++
+ INDIRECT_CALLABLE_SCOPE bool
+ mlx5e_xmit_xdp_frame(struct mlx5e_xdpsq *sq, struct mlx5e_xmit_data *xdptxd,
+-		     int check_result, struct xsk_tx_metadata *meta);
++		     int check_result, struct xsk_tx_metadata **meta);
+ 
+ INDIRECT_CALLABLE_SCOPE bool
+ mlx5e_xmit_xdp_frame_mpwqe(struct mlx5e_xdpsq *sq, struct mlx5e_xmit_data *xdptxd,
+-			   int check_result, struct xsk_tx_metadata *meta)
++			   int check_result, struct xsk_tx_metadata **meta)
+ {
+ 	struct mlx5e_tx_mpwqe *session = &sq->mpwqe;
+ 	struct mlx5e_xdpsq_stats *stats = sq->stats;
+@@ -670,7 +687,7 @@
+ 		 */
+ 		mlx5e_xdp_mpwqe_session_start(sq);
+ #ifdef HAVE_XSK_TX_METADATA_OPS
+-		xsk_tx_metadata_request(meta, &mlx5e_xsk_tx_metadata_ops, &session->wqe->eth);
++		mlx5e_xsk_tx_metadata_request(sq, meta, &session->wqe->eth);
+ #endif
+ 	}
+ 
+@@ -702,7 +719,7 @@
+ 
+ INDIRECT_CALLABLE_SCOPE bool
+ mlx5e_xmit_xdp_frame(struct mlx5e_xdpsq *sq, struct mlx5e_xmit_data *xdptxd,
+-		     int check_result, struct xsk_tx_metadata *meta)
++		     int check_result, struct xsk_tx_metadata **meta)
+ {
+ 	struct mlx5_wq_cyc       *wq   = &sq->wq;
+ #if defined(HAVE_PAGE_POOL_DEFRAG_PAGE) || defined(HAVE_PAGE_POOL_PUT_UNREFED_PAGE)
+@@ -864,7 +881,7 @@
+ 	sq->pc += num_wqebbs;
+ 
+ #ifdef HAVE_XSK_TX_METADATA_OPS
+-	xsk_tx_metadata_request(meta, &mlx5e_xsk_tx_metadata_ops, eseg);
++	mlx5e_xsk_tx_metadata_request(sq, meta, eseg);
+ #endif
+ 
+ 	sq->doorbell_cseg = cseg;
+diff --git a/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h b/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h
+--- a/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h
++++ b/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.h
+@@ -127,11 +127,11 @@
+ INDIRECT_CALLABLE_DECLARE(bool mlx5e_xmit_xdp_frame_mpwqe(struct mlx5e_xdpsq *sq,
+ 							  struct mlx5e_xmit_data *xdptxd,
+ 							  int check_result,
+-							  struct xsk_tx_metadata *meta));
++							  struct xsk_tx_metadata **meta));
+ INDIRECT_CALLABLE_DECLARE(bool mlx5e_xmit_xdp_frame(struct mlx5e_xdpsq *sq,
+ 						    struct mlx5e_xmit_data *xdptxd,
+ 						    int check_result,
+-						    struct xsk_tx_metadata *meta));
++						    struct xsk_tx_metadata **meta));
+ INDIRECT_CALLABLE_DECLARE(int mlx5e_xmit_xdp_frame_check_mpwqe(struct mlx5e_xdpsq *sq));
+ INDIRECT_CALLABLE_DECLARE(int mlx5e_xmit_xdp_frame_check(struct mlx5e_xdpsq *sq));
+ 
+diff --git a/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c b/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
+--- a/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
++++ b/drivers/net/ethernet/mellanox/mlx5/core/en/xsk/tx.c
+@@ -130,7 +130,7 @@
+ 
+ 		ret = INDIRECT_CALL_2(sq->xmit_xdp_frame, mlx5e_xmit_xdp_frame_mpwqe,
+ 				      mlx5e_xmit_xdp_frame, sq, &xdptxd,
+-				      check_result, meta);
++				      check_result, &meta);
+ 		if (unlikely(!ret)) {
+ 			if (sq->mpwqe.wqe)
+ 				mlx5e_xdp_mpwqe_complete(sq);

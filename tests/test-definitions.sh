@@ -271,15 +271,27 @@ function verify_nvidia_driver_installation {
     check_exit_code "NVIDIA GPU list" "Failed to list NVIDIA GPUs"
     printf '%s\n' "${gpu_list}"
 
+    gpu_count=$(grep -c '^GPU ' <<< "${gpu_list}")
+    [[ "${gpu_count}" -gt 0 ]]
+    check_exit_code "NVIDIA GPUs detected" "No NVIDIA GPUs found"
+
+    expected_gpu_count=
+    case "${VMSIZE,,}" in
+        standard_nc6*_v3|standard_nc24ads_a100_v4|standard_nc40ads_h100_v5) expected_gpu_count=1 ;;
+        standard_nc12*_v3|standard_nc48ads_a100_v4|standard_nc80adis_h100_v5) expected_gpu_count=2 ;;
+        standard_nc24*_v3|standard_nc96ads_a100_v4) expected_gpu_count=4 ;;
+        standard_nd40rs_v2|standard_nd96*v4|standard_nd96is*_h[12]00_v5) expected_gpu_count=8 ;;
+    esac
     if is_nvlink_rackscale_family; then
         expected_gpu_count=4
-    else
-        expected_gpu_count=8
     fi
-    gpu_count=$(grep -c '^GPU ' <<< "${gpu_list}")
-    [[ "${gpu_count}" -eq "${expected_gpu_count}" ]]
-    check_exit_code "NVIDIA GPU count (${expected_gpu_count})" \
-        "Expected ${expected_gpu_count} NVIDIA GPUs, found ${gpu_count}"
+    if [[ -n "${expected_gpu_count}" ]]; then
+        [[ "${gpu_count}" -eq "${expected_gpu_count}" ]]
+        check_exit_code "NVIDIA GPU count (${expected_gpu_count})" \
+            "Expected ${expected_gpu_count} NVIDIA GPUs, found ${gpu_count}"
+    else
+        echo "[SKIP] : Exact NVIDIA GPU count is unknown for ${VMSIZE}; found ${gpu_count}"
+    fi
 
     nvidia-smi \
         --query-gpu=index,pci.bus_id,uuid,memory.total,ecc.errors.uncorrected.volatile.total \

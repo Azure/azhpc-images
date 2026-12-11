@@ -50,6 +50,33 @@ if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DIS
     echo "DefaultLimitMEMLOCK=infinity" | sudo tee -a /etc/systemd/system.conf
     echo "DefaultLimitMEMLOCK=infinity" | sudo tee -a /etc/systemd/user.conf
     sudo systemctl daemon-reexec
+
+    # Use latency-performance extended with disk readahead and disabled NUMA balancing.
+    # On EL8, the default virtual-guest/throughput-performance profile sets
+    # sched_wakeup_granularity_ns=15ms, starving UCX's async wireup thread during
+    # Intel MPI's pmi_shm_netmod startup (ud_ep.c:298 timeouts).
+    if ! command -v tuned-adm >/dev/null 2>&1; then
+        dnf install -y tuned
+    fi
+    if [[ -d /etc/tuned/profiles ]]; then
+        TUNED_PROFILE_DIR="/etc/tuned/profiles/azure-hpc"
+    else
+        TUNED_PROFILE_DIR="/etc/tuned/azure-hpc"
+    fi
+    mkdir -p "${TUNED_PROFILE_DIR}"
+    cat <<'EOF' > "${TUNED_PROFILE_DIR}/tuned.conf"
+[main]
+summary=Optimize for Azure HPC and AI compute workloads
+include=latency-performance
+
+[disk]
+readahead=>4096
+
+[sysctl]
+kernel.numa_balancing=0
+EOF
+    systemctl enable --now tuned
+    tuned-adm profile azure-hpc
 fi
 
 # Enable reclaim mode
@@ -102,7 +129,7 @@ cat > /etc/udev/rules.d/90-nfs-readahead.rules << EOM
 SUBSYSTEM=="bdi", \
 ACTION=="add", \
 PROGRAM="/usr/bin/awk -v bdi=\$kernel 'BEGIN{ret=1} {if (\$\$4 == bdi) {ret=0}} END{exit ret}' /proc/fs/nfsfs/volumes", \
-ATTR{read_ahead_kb}="15380"
+ATTR{read_ahead_kb}="15360"
 EOM
 
 udevadm control --reload

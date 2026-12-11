@@ -77,13 +77,16 @@ patch_hpcx_ucx_source_netlink_dump() {
 }
 
 USE_INTERNAL_PMIX=false
-if [[ "$DISTRIBUTION" == "ubuntu26.04" ]] || [[ "$DISTRIBUTION" == "azurelinux3.0" ]] || [[ "$DISTRIBUTION" == almalinux10* ]] || [[ "$DISTRIBUTION" == rocky10* ]] || [[ "$DISTRIBUTION" == rhel10* ]]; then
-    # AZL3 lacks PMIx package published by CycleCloud team
-    # Ubuntu 26.04 and EL10 have no external PMIx v5 to align to either
+if [[ "$DISTRIBUTION" == "ubuntu26.04" ]] || [[ "$DISTRIBUTION" == almalinux10* ]] || [[ "$DISTRIBUTION" == rocky10* ]] || [[ "$DISTRIBUTION" == rhel10* ]]; then
+    # Ubuntu 26.04 and EL10 have no external PMIx v5 to align to
     USE_INTERNAL_PMIX=true
 elif [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
     # Baremetal 3p nodes must also avoid the external PMIx due to script-bastardization-induced package conflict
     USE_INTERNAL_PMIX=true
+elif [[ "$DISTRIBUTION" == "azurelinux3.0" ]]; then
+    # install_pmix.sh installs the Azure Linux pmix packages under /usr. An explicit directory makes
+    # Open MPI fail instead of silently falling back to its bundled PMIx.
+    PMIX_PATH=/usr
 else
     pmix_metadata=$(get_component_config "pmix")
     PMIX_VERSION=$(jq -r '.version' <<< $pmix_metadata)
@@ -237,7 +240,9 @@ for pkgconfig_dir in "${HPCX_SYSTEM_PKGCONFIG_DIRS[@]}"; do
     done
 done
 
-if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]] || [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
+# Skip Azure Linux: it installs no UCX packages, and with none installed, versionlock would
+# lock every UCX version its repos offer.
+if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]]; then
     # exclude ucx from updates
     dnf_pin_packages "ucx*"
 fi
@@ -374,13 +379,7 @@ if [[ "$DISTRIBUTION" != "ubuntu26.04" ]]; then
     download_and_verify $OMPI_DOWNLOAD_URL $OMPI_SHA256
     tar -xvf $TARBALL
     cd $OMPI_FOLDER
-    if [[ "$USE_INTERNAL_PMIX" == true ]]; then
-        PMIX_FLAG="${OMPI_DEPS_ARGS[*]}"
-    elif [[ $DISTRIBUTION == "azurelinux3.0" || "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
-        PMIX_FLAG="--with-pmix"
-    else
-        PMIX_FLAG="--with-pmix=${PMIX_PATH}"
-    fi
+    PMIX_FLAG="${OMPI_DEPS_ARGS[*]}"
     # OMPI_TRANSPORT_LIB_PATH: see MVAPICH_TRANSPORT_LIB_PATH above. Same rationale —
     # pin runtime UCX/libfabric to the install Open MPI was linked against.
     if sku_uses_ucx; then

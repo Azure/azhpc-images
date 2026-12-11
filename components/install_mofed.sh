@@ -71,7 +71,9 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     multiperf \
                     srp_daemon \
                     libunwind \
-                    libunwind-devel
+                    libunwind-devel \
+                    rshim \
+                    ibdump
 fi
 
 # Extract mofed version from mlnx-ofa_kernel-devel package

@@ -430,20 +430,20 @@
                 "baremetal_3p": {
                     "nvidia_gb200": {
                         "driver": {
-                            "version": "580.178.04",
+                            "version": "580.196.11",
                             "major_version": "580"
                         },
                         "imex": {
-                            "version": "580.178.04-1"
+                            "version": "580.196.11-1"
                         }
                     },
                     "nvidia_gb300": {
                         "driver": {
-                            "version": "580.178.04",
+                            "version": "580.196.11",
                             "major_version": "580"
                         },
                         "imex": {
-                            "version": "580.178.04-1"
+                            "version": "580.196.11-1"
                         }
                     }
                 },

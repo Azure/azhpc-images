@@ -121,7 +121,14 @@ configure_gb200_partuuid() {
 ####
 configure_nvlink_rackscale_kernel() {
     if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != baremetal_* ]]; then
-        sed -i '/^GRUB_CMDLINE_LINUX=/ s/"$/ iommu.passthrough=1 irqchip.gicv3_nolpi=y arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 net.ifnames=0"/' /etc/default/grub.d/50-cloudimg-settings.cfg
+        local boot_parameters="iommu.passthrough=1 arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 net.ifnames=0"
+        # VR200 requires GICv3 LPIs for GPU MSI-X. Keep the no-LPI setting
+        # only for GB targets.
+        if [[ "${GPU_SKU:-}" == GB* ]]; then
+            boot_parameters+=" irqchip.gicv3_nolpi=y"
+        fi
+        sed -i "/^GRUB_CMDLINE_LINUX=/ s/\"$/ ${boot_parameters}\"/" \
+            /etc/default/grub.d/50-cloudimg-settings.cfg
     else
         echo "FW dma fix"
         sudo sed -i 's/GRUB_CMDLINE_LINUX=""/GRUB_CMDLINE_LINUX="efi=disable_early_pci_dma"/g' /etc/default/grub
@@ -134,7 +141,7 @@ EOF
         fi
     fi
 
-    echo 'blacklist nouveau' >> /etc/modprobe.d/blacklist.conf
+    echo -e 'blacklist nouveau\noptions nouveau modeset=0' >> /etc/modprobe.d/blacklist.conf
     update-grub
 }
 
@@ -373,8 +380,8 @@ purge_ubuntu_4k_kernel() {
 install_ubuntu_lts_kernel() {
     local version=$1
     
-    # SKUs with rackscale NVLink use a special nvidia kernel, not LTS
-    if [[ "${NVLINK_RACKSCALE}" == "true" && "${KERNEL_VERSION}" != "7.0" ]]; then
+    # Ubuntu 26.04 and kernels >= 7 use Azure kernels for NVLink builds.
+    if [[ "${NVLINK_RACKSCALE}" == "true" && "${version}" != "26.04" && "${KERNEL_VERSION%%.*}" -lt 7 ]]; then
         install_ubuntu_nvidia_kernel
         return $?
     fi
@@ -438,12 +445,56 @@ install_ubuntu_lts_kernel() {
             # Ubuntu 26.04 (Resolute Raccoon) ships linux-azure-7.0 (kernel 7.0.0-*-azure)
             # as the versioned Azure meta-package. Allow KERNEL_VERSION to override.
             local kernel_ver="${KERNEL_VERSION:-7.0}"
-            echo "##[section]Installing kernel ${kernel_ver} for Ubuntu 26.04"
+            local kernel_pkg="linux-azure-${kernel_ver}"
+            local extra_packages=("linux-modules-extra-azure-${kernel_ver}")
+            local all_kernel_minors="7.0 7.3"
 
-            # linux-modules-extra-azure-${kernel_ver} is not published for 7.0 in resolute;
-            # contents were folded into linux-modules-azure-${kernel_ver}. Install only if present.
-            install_ubuntu_kernel_packages resolute "linux-azure-${kernel_ver}" "linux-modules-extra-azure-${kernel_ver}"
+            if [[ "${NVLINK_RACKSCALE}" == "true" ]]; then
+                case "${kernel_ver}" in
+                    7.0) kernel_pkg="linux-azure-64k" ;;
+                    7.3) kernel_pkg="linux-azure-64k-edge" ;;
+                    *)
+                        echo "ERROR: unsupported Ubuntu 26.04 64K kernel: ${kernel_ver}" >&2
+                        return 1
+                        ;;
+                esac
+                # The ordinary modules-extra package belongs to the 4K kernel.
+                extra_packages=()
+            fi
 
+            install_ubuntu_kernel_packages resolute "${kernel_pkg}" "${extra_packages[@]}"
+
+            local packages_to_remove
+            # Like Ubuntu 24.04, purge other minor versions. Use the installed
+            # version to classify unversioned and edge meta packages too.
+            # For 64K, also purge ordinary Azure flavor packages, but keep the
+            # target minor's shared headers/tools and generic *-common packages.
+            packages_to_remove=$(dpkg -l | awk \
+                -v kernel_ver="${kernel_ver}" \
+                -v all_kernel_minors="${all_kernel_minors}" \
+                -v kernel_pkg="${kernel_pkg}" '
+                BEGIN { count = split(all_kernel_minors, minors, " ") }
+                $1 != "ii" { next }
+                $2 !~ /^linux-azure($|-)/ &&
+                $2 !~ /^linux-(image(-unsigned)?|headers|modules(-extra)?|tools|cloud-tools)-([0-9]|azure)/ &&
+                $2 !~ /^linux-(main-modules-zfs(-unsigned)?|modules-zfs(-unsigned)?|buildinfo|lib-rust)-/ { next }
+
+                {
+                    for (i = 1; i <= count; i++) {
+                        if (minors[i] != kernel_ver && index($3, minors[i] ".") == 1) {
+                            print $2
+                            next
+                        }
+                    }
+                }
+
+                kernel_pkg ~ /^linux-azure-64k/ &&
+                    ($2 ~ /^linux-(azure|image-azure|headers-azure|tools-azure|cloud-tools-azure|modules-extra-azure|modules-zfs(-unsigned)?-azure)(-[0-9]+\.[0-9]+|-edge)?$/ ||
+                     $2 ~ /-azure$/) { print $2 }
+            ')
+            if [[ -n "${packages_to_remove}" ]]; then
+                apt-get purge -y ${packages_to_remove}
+            fi
             apt autoremove -y
             apt upgrade -y
 
@@ -469,6 +520,9 @@ install_ubuntu_lts_kernel() {
             ;;
     esac
     
+    if [[ "${NVLINK_RACKSCALE}" == "true" && ( "${version}" == "26.04" || "${KERNEL_VERSION%%.*}" -ge 7 ) ]]; then
+        configure_nvlink_rackscale_kernel
+    fi
     echo "Ubuntu LTS kernel installation complete"
 }
 

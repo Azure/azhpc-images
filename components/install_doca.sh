@@ -41,6 +41,7 @@ EOF
     # patches to the generated configure script).
     if [[ "${dkms_module}" == "mlnx-ofed-kernel" ]]; then
         cp "${COMPONENT_DIR}/patches/mlnx-ofed-kernel-xsk-tx-metadata.patch" "${patch_dir}/xsk-tx-metadata.patch"
+        cp "${COMPONENT_DIR}/patches/mlnx-ofed-kernel-xsk-tx-metadata-request.patch" "${patch_dir}/xsk-tx-metadata-request.patch"
         cat >> "${dkms_conf}" <<'EOF'
 PRE_BUILD="${PRE_BUILD} --force-autogen"
 _mlnx_source="$source_tree/$module-$module_version"
@@ -49,6 +50,12 @@ if [[ -f "$_mlnx_tx" ]] && \
    grep -Fq 'xsk_buff_get_metadata(pool, desc.addr);' "$_mlnx_tx" && \
    ! grep -Fq 'xsk_buff_get_metadata(pool, desc.addr,' "$_mlnx_tx"; then
     PATCH+=("xsk-tx-metadata.patch")
+fi
+_mlnx_xdp="$_mlnx_source/drivers/net/ethernet/mellanox/mlx5/core/en/xdp.c"
+if [[ -f "$_mlnx_xdp" ]] && \
+   grep -Fq 'xsk_tx_metadata_request(meta,' "$_mlnx_xdp" && \
+   ! grep -Fq 'HAVE_XSK_TX_METADATA_REQUEST_4_PARAMS' "$_mlnx_xdp"; then
+    PATCH+=("xsk-tx-metadata-request.patch")
 fi
 EOF
         if [[ "${DISTRIBUTION}" == "ubuntu22.04" ]]; then
@@ -247,7 +254,13 @@ PIN
     # Required by compat/autogen.sh when --force-autogen regenerates MOFED's
     # Autoconf probes (e.g. xsk-tx-metadata.patch).
     apt-get -y install autoconf automake
-    install_hpcx_doca_ofed_deps_apt_marker
+
+    if [[ "$DISTRIBUTION" != "ubuntu26.04" ||
+          "$SKU" != "VR200" ||
+          "${TARGET_NODE_TYPE:-azure_vm_regular}" != azure_vm_* ]]; then
+        install_hpcx_doca_ofed_deps_apt_marker
+    fi
+
     configure_doca_dkms_patches mlnx-ofed-kernel
     apt-get -y install doca-ofed
     check_dkms_status mlnx-ofed-kernel iser isert srp

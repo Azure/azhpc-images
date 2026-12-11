@@ -23,9 +23,8 @@ if [[ "$SKU" == "V100" ]]; then
     exit 1
 fi
 
-# These SKUs need driver, architecture, or network paths that have not been
-# validated on Ubuntu 26.04 yet.
-if [[ "$SKU" == "GB200" || "$SKU" == "VR200" || "$SKU" == "NCv6" ]]; then
+# Only VR200 has the required Ubuntu 26.04 rackscale component configuration.
+if [[ "$SKU" == "GB200" || "$SKU" == "NCv6" ]]; then
     echo "##[error]$SKU is not supported on Ubuntu 26.04 yet."
     exit 1
 fi
@@ -48,10 +47,25 @@ $COMPONENT_DIR/install_mpis.sh
 
 if [ "$GPU" = "NVIDIA" ]; then
     # install nvidia gpu driver
+    $COMPONENT_DIR/configure_nvidia_repositories.sh
     $COMPONENT_DIR/install_nvidiagpudriver.sh
+
+    if [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
+        # Install NVSHMEM
+        $COMPONENT_DIR/install_nvshmem.sh
+
+        # Install NVLOOM
+        $COMPONENT_DIR/install_nvloom.sh
+
+        # Install NVBandwidth tool
+        $COMPONENT_DIR/install_nvbandwidth_tool.sh
+    fi
     
     # Install NCCL
     $COMPONENT_DIR/install_nccl.sh
+
+    # Install DCGM
+    $COMPONENT_DIR/install_dcgm.sh
 fi
 
 if [[ "$GPU" == "AMD" ]]; then
@@ -61,13 +75,7 @@ fi
 # Install Docker container runtime
 $COMPONENT_DIR/install_docker.sh
 
-if [ "$GPU" = "NVIDIA" ]; then
-    # Install DCGM
-    $COMPONENT_DIR/install_dcgm.sh
-fi
-
-# install Lustre client; the shared installer skips kernel 7.0 until AMLFS
-# publishes a compatible package.
+# Install Lustre client; the shared installer currently skips kernels >= 7.
 $COMPONENT_DIR/install_lustre_client.sh
 
 # install mpifileutils
@@ -110,8 +118,9 @@ $COMPONENT_DIR/install_diagnostics.sh
 # install monitor tools
 $COMPONENT_DIR/install_monitoring_tools.sh
 
-# install Azure/NHC Health Checks
-$COMPONENT_DIR/install_health_checks.sh "$GPU"
+if [[ "${NVLINK_RACKSCALE,,}" != "true" && "$SKU" != "NCv6" ]]; then
+    $COMPONENT_DIR/install_health_checks.sh "$GPU"
+fi
 
 # write kernel and OS version metadata
 $COMPONENT_DIR/write_kernel_os_version.sh

@@ -45,7 +45,7 @@ SKU_HARDWARE = [
     (("standard_nd96is*_h[12]00_v5",), "nvidia", 8, True, True, False),
     (("standard_nd96isr_mi300x_v5",), "amd", 8, True, False, False),
     (("standard_nd128is*_gb[23]00_v6",), "nvidia", 4, True, False, True),
-    (("standard_nd168isr_vr_nvl72_v7",), "nvidia", None, None, None, True),
+    (("standard_nd168isr_vr_nvl72_v7",), "nvidia", 4, True, False, True),
     (("standard_nc*_rtxpro6000bse_v6",), "nvidia", None, False, False, False),
     (("standard_hb*", "standard_hc*", "standard_hx*"), "none", 0, True, False, False),
 ]

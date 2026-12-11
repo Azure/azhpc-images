@@ -67,8 +67,10 @@ function test_component {
         check_impi_2018) verify_impi_2018_installation;;
         check_gdrcopy) verify_gdrcopy_installation;;
         check_nvidia_driver) verify_nvidia_driver_installation;;
+        check_hyperv_devices) verify_hyperv_devices;;
         check_cuda) verify_cuda_installation;;
         check_nccl) verify_nccl_installation;;
+        check_nvshmem) verify_nvshmem_installation;;
         check_rocm) verify_rocm_installation;;
         check_rccl) verify_rccl_installation;;
         check_aocl) verify_aocl_installation;;
@@ -113,8 +115,9 @@ function verify_common_components {
     fi
 
     verify_pssh_installation;
+
     verify_diagnostics_installation;
-    if [[ "${SKU_FAMILY:-}" != "gb-family" ]]; then
+    if ! is_nvlink_rackscale_family; then
         # MVAPICH is intentionally not built on Ubuntu 26.04 (libfabric +
         # MVAPICH 4.1 don't compile on resolute's gcc 15; see install_mpis.sh).
         if [[ "$DISTRIBUTION" != "ubuntu26.04" && "$DISTRIBUTION" != "ubuntu26.04-aks" ]]; then
@@ -229,15 +232,16 @@ function set_vm_properties {
     if [[ -z "${VMSIZE:-}" ]]; then
         local metadata_endpoint="http://169.254.169.254/metadata/instance?api-version=2019-06-04"
         local vm_size=$(curl -H Metadata:true $metadata_endpoint | jq -r ".compute.vmSize")
-        export VMSIZE=$(echo "$vm_size" | awk '{print tolower($0)}')
+        export VMSIZE="$vm_size"
     fi
+    export VMSIZE="${VMSIZE,,}"
     # Derive SKU_FAMILY from VMSIZE if not already set by the caller (e.g. via
     # set_properties.sh). This ensures SKU_FAMILY is always available to test
     # functions like verify_common_components regardless of caller environment.
     if [[ -z "${SKU_FAMILY:-}" ]]; then
         if ! set_sku_family_hook; then
             case "${VMSIZE}" in
-                standard_nd128is*_gb[2-3]00_v6) export SKU_FAMILY="gb-family" ;;
+                standard_nd128is*_gb[2-3]00_v6|standard_nd168isr_vr_nvl72_v7|nd144isr_eth_gb200_metal_v6|nd144isr_eth_vr200_metal_v6) export SKU_FAMILY="nvlink_rackscale_family" ;;
                 standard_nc*_rtxpro6000bse_v6)  export SKU_FAMILY="ncv6" ;;
             esac
         fi

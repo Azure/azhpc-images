@@ -4,9 +4,12 @@ set -e
 DEST_DIR=/opt/azurehpc/tools
 mkdir -p $DEST_DIR
 
-wget https://raw.githubusercontent.com/microsoft/lis-test/master/WS2012R2/lisa/tools/KVP/kvp_client.c
+KVP_SOURCE_FILE=/tmp/kvp_client.c
 
-mv ./kvp_client.c $DEST_DIR
+curl -fsSL \
+    "https://raw.githubusercontent.com/microsoft/lis-test/master/WS2012R2/lisa/tools/KVP/kvp_client.c" \
+    -o "$KVP_SOURCE_FILE"
+install -m 0644 "$KVP_SOURCE_FILE" "$DEST_DIR/kvp_client.c"
 
 gcc -std=gnu17 -fpermissive \
     -Wno-implicit-int \

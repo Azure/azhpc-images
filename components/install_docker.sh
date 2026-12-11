@@ -10,20 +10,15 @@ fi
 
 # Install Moby Engine and CLI
 if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
-    # Ubuntu 26.04 no longer ships Microsoft's moby-* packages; switch to
-    # Canonical's docker.io / docker-buildx on all architectures.
-    if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        apt-get install -y docker.io docker-buildx
-    elif [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
+    if [[ "$DISTRIBUTION" != "ubuntu26.04" &&
+          "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
         # Baremetal aarch64: pin to a specific moby version from the baremetal package repo.
         moby_metadata=$(get_component_config "moby")
         MOBY_VERSION=$(jq -r '.version' <<< $moby_metadata)
         apt-get install -y moby-engine=${MOBY_VERSION}
         apt-get install -y moby-cli=${MOBY_VERSION}
     else
-        apt-get install -y moby-engine
-        apt-get install -y moby-cli
-        apt-get install -y moby-buildx
+        apt-get install -y moby-engine moby-cli moby-buildx
     fi
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     dnf install -y moby-engine
@@ -77,11 +72,7 @@ docker_version=$(docker --version | awk -F' ' '{print $3}')
 write_component_version "DOCKER" ${docker_version::-1}
 
 if [[ $DISTRIBUTION == ubuntu* ]]; then
-    if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        moby_version=$(dpkg-query -W -f='${Version}' docker.io)
-    else
-        moby_version=$(apt list --installed | grep moby-engine | awk -F' ' '{print $2}')
-    fi
+    moby_version=$(dpkg-query -W -f='${Version}' moby-engine)
 elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     moby_version=$(rpm -qa | grep moby | cut -d'-' -f3,4)
 elif [[ $DISTRIBUTION == almalinux10* ]] || [[ $DISTRIBUTION == rocky10* ]] || [[ $DISTRIBUTION == rhel10* ]]; then

@@ -7,26 +7,6 @@ source ${UTILS_DIR}/utilities.sh
 nvidia_metadata=$(get_component_config "nvidia")
 cuda_metadata=$(get_component_config "cuda")
 
-# Some configurations, such as MRC images and certain CRDs, require NVIDIA
-# driver packages from a local NVIDIA repository. This repository contains
-# driver packages but does not contain the CUDA toolkit, so install drivers
-# from the local repository and continue to install the CUDA toolkit from the
-# online CUDA repository.
-function install_from_nvidia_local_repo {
-    local repo_file=$1
-    local repo_dir=${repo_file%%_*}
-
-    apt install -y "$TOP_DIR/internal_bits/$repo_file"
-    cp /var/$repo_dir/nvidia-driver-local-*-keyring.gpg /usr/share/keyrings/
-
-    cat <<EOF > /etc/apt/preferences.d/00-nvidia-prefer
-Package: *
-Pin: origin ""
-Pin-Priority: 1001
-EOF
-    apt update
-}
-
 if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     if [ "$SKU" = "V100" ]; then
         # V100 requires proprietary kernel modules
@@ -60,35 +40,49 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
 elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     # APT-based NVIDIA driver installation for Ubuntu
     NVIDIA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
-
-    NVIDIA_DRIVER_SOURCE=$(jq -r '.driver.source' <<< $nvidia_metadata)
-    if _is_mrc_network || [ "$NVIDIA_DRIVER_SOURCE" = "private" ]; then
-        NVIDIA_GPU_DRIVER_REPO_FILE=$(jq -r '.driver.repo_file' <<< $nvidia_metadata)
-        install_from_nvidia_local_repo "$NVIDIA_GPU_DRIVER_REPO_FILE"
-    fi
-    # Pin the driver version and install via APT packages
-    apt install nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION} -y
-
-    if [ "$SKU" = "V100" ]; then
-        # V100 requires proprietary kernel modules
-        apt install cuda-drivers -y
-    elif [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
-        NVIDIA_GPU_DRIVER_MAJOR_VERSION=$(jq -r '.driver.major_version' <<< $nvidia_metadata)
-        apt install nvidia-dkms-$NVIDIA_GPU_DRIVER_MAJOR_VERSION-open nvidia-driver-$NVIDIA_GPU_DRIVER_MAJOR_VERSION-open nvidia-modprobe -y
+    # Use the first package in each list to report the installed driver version.
+    if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
+        # Use the headless driver for GPU compute without desktop graphics dependencies.
+        driver_packages=(nvidia-dkms-open nvidia-headless-open nvidia-modprobe nvidia-persistenced)
+        apt-get install -y "${driver_packages[@]/%/=${NVIDIA_DRIVER_VERSION}}"
     else
-        # A100, H100, H200 use open kernel modules
-        apt install nvidia-open -y
+        apt install -y "nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION}"
+
+        if [[ "$SKU" == "V100" ]]; then
+            # V100 requires proprietary kernel modules
+            driver_packages=(cuda-drivers)
+        elif [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
+            driver_branch=${NVIDIA_DRIVER_VERSION#*:}
+            driver_branch=${driver_branch%%[.-]*}
+            if [[ ! "$driver_branch" =~ ^[1-9][0-9]*$ ]]; then
+                echo "ERROR: Cannot determine the NVIDIA driver branch from '${NVIDIA_DRIVER_VERSION}'." >&2
+                exit 1
+            fi
+            # NVIDIA removed the branch number from Ubuntu package names in R590.
+            branch_suffix=
+            if (( driver_branch < 590 )); then
+                branch_suffix="-$driver_branch"
+            fi
+            driver_packages=("nvidia-driver${branch_suffix}-open" "nvidia-dkms${branch_suffix}-open" nvidia-modprobe)
+        else
+            driver_packages=(nvidia-open)
+        fi
+        apt install -y "${driver_packages[@]}"
     fi
 
     if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' nvidia-open | sed 's/-.*//')
+        NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' "${driver_packages[0]}")
+        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION#*:}
+        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION%-*}
     fi
 
     # Remove unused configuration file if created by the NVIDIA driver package
     rm -f /etc/modprobe.d/nvidia-graphics-drivers-kms.conf
 
-    # Apply nvprofiling settings
-    echo 'options nvidia NVreg_RestrictProfilingToAdminUsers=0' | tee /etc/modprobe.d/nvprofiling.conf
+    # The VR200 recipe keeps profiling restricted to administrators by default.
+    if [[ "$SKU" != "VR200" ]]; then
+        echo 'options nvidia NVreg_RestrictProfilingToAdminUsers=0' | tee /etc/modprobe.d/nvprofiling.conf
+    fi
 
     # nvidia-peermem is NOT modprobe'd at build time. Loading it before the
     # first reboot is fragile across the matrix of distros / kernels we
@@ -139,8 +133,12 @@ if [[ "$TARGET_NODE_TYPE" != "azure_vm_akshost" ]]; then
     CUDA_SAMPLES_SHA256=$(jq -r '.samples.sha256' <<< $cuda_metadata)
 
     if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
-        # NVIDIA APT repo already configured during driver installation
-        apt install -y cuda-toolkit-${CUDA_DRIVER_VERSION//./-}
+        CUDA_TOOLKIT_PACKAGE_VERSION=$(jq -r '.driver.package_version // empty' <<< $cuda_metadata)
+        if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
+            apt install -y "cuda-toolkit-${CUDA_DRIVER_VERSION//./-}=${CUDA_TOOLKIT_PACKAGE_VERSION}"
+        else
+            apt install -y cuda-toolkit-${CUDA_DRIVER_VERSION//./-}
+        fi
     elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then    
         dnf install -y cuda-toolkit-${CUDA_DRIVER_VERSION//./-}
     else
@@ -175,8 +173,9 @@ if [[ "$TARGET_NODE_TYPE" != "azure_vm_akshost" ]]; then
         dnf install -y cuda-toolkit-${CUDA_DRIVER_VERSION//./-}
     fi
 
-    echo 'export PATH="${PATH:+$PATH:}/usr/local/cuda/bin"' | tee /etc/profile.d/cuda.sh > /dev/null
-    echo 'export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}/usr/local/cuda/lib64"' | tee -a /etc/profile.d/cuda.sh > /dev/null
+    echo 'export CUDA_HOME=/usr/local/cuda' | tee /etc/profile.d/cuda.sh > /dev/null
+    echo 'export PATH="$CUDA_HOME/bin${PATH:+:$PATH}"' | tee -a /etc/profile.d/cuda.sh > /dev/null
+    echo 'export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"' | tee -a /etc/profile.d/cuda.sh > /dev/null
 
     # Ensure proper permissions
     chmod 644 /etc/profile.d/cuda.sh
@@ -194,8 +193,10 @@ if [[ "${NVLINK_RACKSCALE,,}" != "true" ]]; then
     # Install nvidia fabric manager (required for ND96asr_v4)
     $COMPONENT_DIR/install_nvidia_fabric_manager.sh
 else
-    # Apply nvprofiling settings
-    echo 'options nvidia NVreg_RestrictProfilingToAdminUsers=0' | tee /etc/modprobe.d/nvprofiling.conf
+    # The VR200 recipe keeps profiling restricted to administrators by default.
+    if [[ "$SKU" != "VR200" ]]; then
+        echo 'options nvidia NVreg_RestrictProfilingToAdminUsers=0' | tee /etc/modprobe.d/nvprofiling.conf
+    fi
 
     # Enable CDMM mode
     echo 'options nvidia NVreg_CoherentGPUMemoryMode=driver' | tee /etc/modprobe.d/nvidia-openrm.conf
@@ -207,7 +208,14 @@ else
     if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
         dnf install -y nvidia-imex-${IMEX_VERSION}
     elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
-        apt-get install nvidia-imex -y
+        if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
+            NVIDIA_IMEX_LIBRARY_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
+            apt-get install -y \
+                "libnvidia-imex1=${NVIDIA_IMEX_LIBRARY_VERSION}" \
+                "nvidia-imex-direct=${IMEX_VERSION}"
+        else
+            apt-get install nvidia-imex -y
+        fi
     else
         echo "Unsupported distribution for nvidia-imex: $DISTRIBUTION"
         exit 1

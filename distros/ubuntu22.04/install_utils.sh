@@ -57,6 +57,8 @@ apt-get -y install numactl \
                    dos2unix \
                    azcopy
 
+# Install Hyper-V KVP daemon and copy the KVP client
+$COMPONENT_DIR/install_hyperv_kvp.sh
 $COMPONENT_DIR/install_cuda_repo_and_dkms.sh
 
 # copy kvp client file

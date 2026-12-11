@@ -1,4 +1,18 @@
 {
+    "azcopy": {
+        "ubuntu26.04": {
+            "x86_64": {
+                "version": "10.32.3",
+                "sha256": "fab3836155cfe2fd250448f875a35dc593c91cd148d4276d39f242ce10ca861c",
+                "url": "https://github.com/Azure/azure-storage-azcopy/releases/download/v10.32.3/azcopy-10.32.3.x86_64.deb"
+            },
+            "aarch64": {
+                "version": "10.32.3",
+                "sha256": "dd7d865dac6fee3a98c0c5863a1baf9c8a25e09355298c53b854f2a910e3c931",
+                "url": "https://github.com/Azure/azure-storage-azcopy/releases/download/v10.32.3/azcopy-10.32.3.arm64.deb"
+            }
+        }
+    },
     "mpifileutils": {
         "common": {
             "version": "0.12",
@@ -43,6 +57,20 @@
             }
         },
         "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "3.3.3",
+                        "package_version": "3.3.3-036000",
+                        "source": "private",
+                        "repo_file": "doca-host_3.3.3-036000-26.01-ubuntu2604_arm64.deb",
+                        "sha256": "8f0a8c36030aa098459f7a4e47e486c36c41795920014719251a142b2ad08469"
+                    }
+                },
+                "version": "3.5.0",
+                "sha256": "a751efa58b7d42dfb86d52d8e07cbd3b96f5aee42db7809d62878adb4da65589",
+                "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.5.0/host/doca-host_3.5.0-082000-26.07-ubuntu2604_arm64.deb"
+            },
             "x86_64": {
                 "version": "3.4.0",
                 "sha256": "60789bbbfc9b283a87a64589a0d4bd5d08d1b746494c24ce05e10bbd694de6bb",
@@ -139,6 +167,11 @@
             }
         },
         "ubuntu26.04": {
+            "aarch64": {
+                "version": "2.51",
+                "sha256": "6b14c5e2b4fbec3c2de798334cb9e18aba90a3819c92fde00fbc9a953cf6593b",
+                "url": "https://content.mellanox.com/hpc/hpc-x/v2.51_cuda13/hpcx-v2.51-gcc-doca_ofed-ubuntu26.04-cuda13-aarch64.tbz"
+            },
             "x86_64": {
                 "version": "2.51",
                 "sha256": "c36e0c19417e8ca11fadf65670e6133a7c60d53153ce5f0d46cf88b7db1aa902",
@@ -457,12 +490,35 @@
             }
         },
         "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "driver": {
+                            "version": "620.70.10-1ubuntu1",
+                            "major_version": "620",
+                            "source": "private",
+                            "repo_file": "nvidia-driver-local-repo-ubuntu2604-620.70.10_1.0-1_arm64.deb",
+                            "sha256": "5b5d21748a3b62b513ca1a1dbb1c8184e48e301e31d797d369a5ca11cacddb46"
+                        },
+                        "imex": {
+                            "version": "2.0.0.rel49-1"
+                        }
+                    }
+                },
+                "driver": {
+                    "version": "610.57.04",
+                    "major_version": "610"
+                },
+                "imex": {
+                    "version": "610.57.04-1"
+                }
+            },        
             "x86_64": {
                 "driver": {
                     "version": "610"
                 }
             }
-        },
+        },        
         "almalinux8.10": {
             "x86_64": {
                 "driver": {
@@ -632,6 +688,25 @@
             }
         },
         "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "driver": {
+                            "version": "13.5",
+                            "package_version": "13.5.0-1",
+                            "distribution": "ubuntu2604",
+                            "source": "private",
+                            "repo_file": "cuda-repo-ubuntu2604-13-5-local_13.5.0-1_arm64.deb",
+                            "sha256": "328f18647d4b2c501742170298f5cce956c150b974813c3883fea397174ccc53"
+                        },
+                        "samples": {
+                            "version": "13.5",
+                            "commit": "0ec046d5e99d7214cc8e9fbac2cc1e66f3019878",
+                            "sha256": "71b53daea5605de8cf9405e3b44dbd2ef6d0bbb601de2336510e7ee336c4e224"
+                        }
+                    }
+                }
+            },
             "x86_64": {
                 "driver": {
                     "version": "13.3",
@@ -642,7 +717,7 @@
                     "sha256": "fab59f405d6c0b87395ce6fc1d46d3f559c380c9a2704ab14d6dc0d3ce1cff16"
                 }
             }
-        },
+        },        
         "almalinux8.10": {
             "x86_64": {
                 "azure_vm_regular": {
@@ -866,13 +941,17 @@
             }
         },
         "ubuntu26.04": {
-            "_comment": "Best-effort: gdrcopy is built from source, so the same upstream commit should work. The 'distribution' value MUST match what build-deb-packages.sh embeds in the produced .deb filename suffix (derived via lsb_release: '${ID}${VERSION_ID//./_}'), since install_gdrcopy.sh does dpkg -i on that exact filename.",
-            "x86_64": {
+            "x86_64":{
+                "version": "2.6-1",
+                "commit": "93c606bbcaa10457cbbab93163aa446d902b983d",
+                "distribution": "Ubuntu26_04"
+            },
+            "aarch64": {
                 "version": "2.6-1",
                 "commit": "93c606bbcaa10457cbbab93163aa446d902b983d",
                 "distribution": "Ubuntu26_04"
             }
-        },
+        },        
         "almalinux8.10": {
             "x86_64": {
                 "version": "2.5.1-1",
@@ -979,6 +1058,32 @@
                     "commit": "7daa9c64a2c496804c1d7a9284ca55b699716036"
                 }
             }
+        },
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "2.32.7-1+cuda13.5",
+                        "rdmasharpplugins": {
+                            "branch": "master",
+                            "commit": "7daa9c64a2c496804c1d7a9284ca55b699716036"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "nvshmem": {
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "3.8.0",
+                        "source": "private",
+                        "sha256": "97519fcb36fb1d49b561767b96fb1c9cb963732cf251f07556148d2f21676377"
+                    }
+                }
+            }
         }
     },
     "nvbandwidth": {
@@ -1000,6 +1105,18 @@
                 "ref": "v0.9",
                 "url": "https://github.com/NVIDIA/nvbandwidth",
                 "commit": "4a49bdae82d69e69330a88746cb12b449796ee8b"
+            }
+        },
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "0.11.0",
+                        "ref": "v0.11.0",
+                        "url": "https://github.com/NVIDIA/nvbandwidth",
+                        "commit": "201eaf7f25eda954d08a7c4fed9d8325e3c32ddf"
+                    }
+                }
             }
         }
     },
@@ -1023,6 +1140,19 @@
                     "version": "1:4.7.0-1"
                 },
                 "version": "1:4.8.0-1"
+            }
+        },
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "1:4.8.0-2"
+                    }
+                },
+                "version": "1:4.6.1-1"
+            },        
+            "x86_64": {
+                "version": "1:4.5.2-1"
             }
         },
         "azurelinux3.0": {
@@ -1084,6 +1214,17 @@
             },
             "x86_64":{
                 "version": "29.1.4-ubuntu24.04u1"
+            }
+        }
+    },
+    "nvidia_container_toolkit": {
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "1.19.1-1"
+                    }
+                }
             }
         }
     },
@@ -1162,6 +1303,22 @@
         }
     },
     "rdma_core": {
+        "ubuntu26.04": {
+            "aarch64": {
+                "azure_vm_regular": {
+                    "nvidia_vr200": {
+                        "version": "56.1",
+                        "sha256": "0ebac5735bc38cafeba28a3124566b56606f11a8462c794411858efa7b407be0"
+                    }
+                }
+            }
+        },
+        "ubuntu24.04": {
+            "aarch64": {
+                "version": "56.1",
+                "sha256": "0ebac5735bc38cafeba28a3124566b56606f11a8462c794411858efa7b407be0"
+            }
+        },
         "common": {
             "version": "59.3",
             "sha256": "2db14c7edceac7d7ad471bb6a957c5a72eae22394b67c08fc3cd76185bd25fb3"
@@ -1300,7 +1457,15 @@
                 "url": "https://github.com/NVIDIA/nvloom.git",
                 "commit": "7426efd0f6a9feb8cab70e9c5745c1a9eefaf352"
             }
-        }
+        },
+        "ubuntu26.04": {
+            "aarch64": {
+                "version": "2.0.0",
+                "ref": "v2.0.0",
+                "url": "https://github.com/NVIDIA/nvloom.git",
+                "commit": "7426efd0f6a9feb8cab70e9c5745c1a9eefaf352"
+            }
+        }        
     },
     "nvidia_grid": {
         "common": {

@@ -60,7 +60,7 @@ get_component_config(){
 # 			  (2) Version
 ############################################################################
 write_component_version(){
-    component=$1
+    component=${1//-/_}
     version=$2
 
     install_dir="/opt/azurehpc"

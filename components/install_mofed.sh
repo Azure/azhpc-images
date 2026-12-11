@@ -3,51 +3,6 @@ set -ex
 
 source ${UTILS_DIR}/utilities.sh
 
-# NVIDIA's doca-sosreport (sos with NVIDIA plugins), which Ubuntu gets from doca-ofed. The doca-host
-# package is a local repo with the full DOCA stack: install only doca-sosreport from it, then remove it
-# so later dnf runs can't replace Azure Linux's rdma-core, UCX, or kernel modules. The rest of the NVIDIA
-# userspace Ubuntu gets is left out:
-# - MFT (mft, mft-mlx5, mft-nvredfish): its bundled /etc/mft/ca-bundle.crt still trusts the eMudhra
-#   (emSign) and AAA Certificate Services roots that Azure Linux distrusts (microsoft/azurelinux#20122).
-#   Azure Linux's patched mstflint provides the open-source firmware tools instead.
-# - ibutils2 and OpenSM: a VM's InfiniBand VF has no fabric-management access, so ibdiagnet can't
-#   discover the fabric and OpenSM can't run as a subnet manager. DOCA's opensm, opensm-libs and
-#   opensm-devel would also replace Azure Linux's packages of the same names.
-install_doca_userspace_tools() {
-    local doca_metadata doca_version doca_url doca_sha256 doca_file doca_nevras
-    local doca_pkgs=(doca-sosreport)
-
-    doca_metadata=$(get_component_config "doca")
-    doca_version=$(jq -r '.version' <<< "${doca_metadata}")
-    # doca-sosreport only ships from DOCA 3.3.0 on (Ubuntu's doca-ofed pulls it in from then), so
-    # x86_64's DOCA 3.2.3 has none and nothing needs to be downloaded.
-    if [[ "$(printf '%s\n' 3.3.0 "${doca_version}" | sort -V | head -n1)" != "3.3.0" ]]; then
-        echo "DOCA ${doca_version} ships no doca-sosreport; nothing to install from DOCA"
-        return 0
-    fi
-    doca_url=$(jq -r '.url' <<< "${doca_metadata}")
-    doca_sha256=$(jq -r '.sha256' <<< "${doca_metadata}")
-    download_and_verify "${doca_url}" "${doca_sha256}"
-    doca_file=$(realpath "$(basename "${doca_url}")")
-
-    # Verified by sha256 above.
-    dnf install -y --nogpgcheck "${doca_file}"
-    # dnf only considers a package from the highest-priority repo that has it, such as a build
-    # pipeline's priority=1 repo. Name DOCA's exact builds so no other repo's package can match.
-    mapfile -t doca_nevras < <(dnf -q --repo=doca repoquery --latest-limit=1 \
-        --qf '%{name}-%{evr}.%{arch}' "${doca_pkgs[@]}")
-    if [[ ${#doca_nevras[@]} -ne ${#doca_pkgs[@]} ]]; then
-        echo "ERROR: need one DOCA build each of ${doca_pkgs[*]}; found: ${doca_nevras[*]:-none}" >&2
-        exit 1
-    fi
-    dnf install -y --setopt=doca.gpgcheck=1 \
-        --setopt=doca.includepkgs="$(IFS=,; echo "${doca_pkgs[*]}")" \
-        "${doca_nevras[@]}"
-    dnf remove -y doca-host
-    # doca-host doesn't own these directories, so removing it leaves them behind empty.
-    find /usr/share -maxdepth 2 -type d -empty \( -path '/usr/share/doca-host-*' -o -path /usr/share/doc/doca \) -delete
-    rm -f "${doca_file}"
-}
 
 if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     # Packages for MOFED
@@ -120,11 +75,9 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     multiperf \
                     srp_daemon \
                     libunwind \
-                    libunwind-devel
-
-    # Prefer Azure Linux's own builds of these over DOCA's.
-    dnf install -y rshim ibdump
-    install_doca_userspace_tools
+                    libunwind-devel \
+                    rshim \
+                    ibdump
 fi
 
 # Extract mofed version from mlnx-ofa_kernel-devel package

@@ -58,6 +58,13 @@
         },
         "almalinux9.9": {
             "x86_64": {
+                "azure_vm_regular": {
+                    "nvidia_v100": {
+                        "version": "3.2.3",
+                        "sha256": "59150518897d998d19c87c814550d8b2c70c344053201d24f393f3df165e7825",
+                        "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.2.3/host/doca-host-3.2.3-019000_25.10_rhel9.x86_64.rpm"
+                    }
+                },
                 "version": "3.6.0",
                 "sha256": "3129ceec3a61b109072aa155bcf1aa9b097cfad9c860dd48c0548ac414719864",
                 "url": "https://www.mellanox.com/downloads/DOCA/DOCA_v3.6.0/host/doca-host-3.6.0-070000_26.10_rhel9.x86_64.rpm"

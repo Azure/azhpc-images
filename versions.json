@@ -1157,8 +1157,10 @@
     },
     "aznhc": {
         "common": {
-            "version": "0.4.5",
-            "sha256": "5fc69a6dfdc50486dadc8aec082a815dc64c737fbd164bf70ad5c7080d5c7879"
+            "version": "0.4.5-83-gc80a2bd",
+            "ref": "main",
+            "url": "https://github.com/Azure/azurehpc-health-checks.git",
+            "commit": "c80a2bd2079cd098322184b677ee4dd4df188716"
         }
     },
     "rdma_core": {

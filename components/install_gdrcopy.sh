@@ -38,11 +38,15 @@ else
                             gdrcopy-service
             GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.aarch64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
         else
+            cuda_metadata=$(get_component_config "cuda")
+            CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< "$cuda_metadata")
+
             # Install gdrcopy kmod and devel packages from PMC
             dnf install -y gdrcopy \
                             gdrcopy-kmod \
                             gdrcopy-devel \
-                            gdrcopy-service
+                            gdrcopy-service \
+                            "gdrcopy-tests-${CUDA_DRIVER_VERSION//./-}"
             GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.x86_64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
         fi
 

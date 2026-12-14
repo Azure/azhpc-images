@@ -33,6 +33,7 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     xpmem \
                     xpmem-hwe-modules
     else
+        # KNEM is x86_64-only: arm64 follows DOCA 3.5.0, which no longer ships it.
         dnf install -y mlnx-ofa_kernel \
                     mlnx-ofa_kernel-modules \
                     mlnx-ofa_kernel-devel \
@@ -40,6 +41,8 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     mft_kernel \
                     iser \
                     isert \
+                    knem \
+                    knem-modules \
                     mlnx-nfsrdma \
                     srp \
                     xpmem \

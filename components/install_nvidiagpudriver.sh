@@ -66,7 +66,7 @@ elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
         NVIDIA_GPU_DRIVER_REPO_FILE=$(jq -r '.driver.repo_file' <<< $nvidia_metadata)
         install_from_nvidia_local_repo "$NVIDIA_GPU_DRIVER_REPO_FILE"
     fi
-    # Pin the driver version and install via APT packages
+    # Pin the driver branch or exact version before installing via APT.
     apt install nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION} -y
 
     if [ "$SKU" = "V100" ]; then
@@ -82,6 +82,20 @@ elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
 
     if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
         NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' nvidia-open | sed 's/-.*//')
+    elif [[ $NVIDIA_DRIVER_VERSION =~ ^[0-9]+$ ]]; then
+        nvidia_dkms_package="nvidia-dkms-${NVIDIA_DRIVER_VERSION}"
+        if [[ $SKU != "V100" ]]; then
+            nvidia_dkms_package+="-open"
+        fi
+
+        installed_driver_version=$(dpkg-query -W -f='${Version}' "$nvidia_dkms_package")
+        installed_driver_version=${installed_driver_version#*:}
+        installed_driver_version=${installed_driver_version%%-*}
+        if [[ $installed_driver_version != "$NVIDIA_DRIVER_VERSION".* ]]; then
+            echo "ERROR: ${nvidia_dkms_package} version '${installed_driver_version}' does not match pinned branch ${NVIDIA_DRIVER_VERSION}." >&2
+            exit 1
+        fi
+        NVIDIA_DRIVER_VERSION=$installed_driver_version
     fi
 
     # Remove unused configuration file if created by the NVIDIA driver package

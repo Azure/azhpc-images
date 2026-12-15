@@ -509,10 +509,16 @@ function verify_nvshmem_installation {
 
         # Use the official prebuilt example shipped in the pinned NVSHMEM archive.
         [[ -x "${NVSHMEM_HOME}/bin/examples/dev-guide-ring-mpi" ]]
+        # Match VR's fixed NIC rail/plane IDs when NVSHMEM initializes NCCL.
+        local -a nccl_args=(-x NCCL_DEBUG=WARN)
+        if _is_vr200_sku; then
+            nccl_args+=(-x NCCL_IB_HCA="mlx5_ib0::0:0,mlx5_ib1::1:0,mlx5_ib2::0:1,mlx5_ib3::1:1,mlx5_ib4::0:2,mlx5_ib5::1:2,mlx5_ib6::0:3,mlx5_ib7::1:3")
+        fi
         sample_output=$(timeout --signal=TERM --kill-after=15s 120s \
             mpirun -np 4 --allow-run-as-root --map-by ppr:4:node \
             -mca coll_hcoll_enable 0 \
             -x LD_LIBRARY_PATH -x NVSHMEM_HOME -x CUDA_DEVICE_ORDER=PCI_BUS_ID \
+            "${nccl_args[@]}" \
             "${NVSHMEM_HOME}/bin/examples/dev-guide-ring-mpi" 2>&1) || sample_status=$?
         printf '%s\n' "${sample_output}"
         [[ "${sample_status}" -eq 0 ]]

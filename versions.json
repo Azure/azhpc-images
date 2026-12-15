@@ -408,6 +408,18 @@
     "nvidia": {
         "ubuntu22.04": {
             "x86_64": {
+                "azure_vm_regular": {
+                    "nvidia_v100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    },
+                    "nvidia_a100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    }
+                },
                 "driver": {
                     "version": "580.126.16"
                 }
@@ -415,6 +427,18 @@
         },
         "ubuntu24.04": {
             "x86_64": {
+                "azure_vm_regular": {
+                    "nvidia_v100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    },
+                    "nvidia_a100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    }
+                },
                 "baremetal_3p": {
                     "nvidia_h100": {
                         "driver": {

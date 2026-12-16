@@ -48,7 +48,7 @@ if [ "$GPU" = "NVIDIA" ]; then
     # Install NCCL
     $COMPONENT_DIR/install_nccl.sh
 
-    if [ "$SKU" = "GB200" ]; then
+    if [[ "$SKU_FAMILY" == "nvlink_rackscale_family" ]]; then
         # Install nvshmem
         $COMPONENT_DIR/install_nvshmem.sh
 
@@ -98,7 +98,7 @@ $COMPONENT_DIR/hpc-tuning.sh
 # install Azure Linux Agent
 $COMPONENT_DIR/install_waagent.sh
 
-if [[ "$SKU" != "GB200" ]]; then
+if [[ "$SKU_FAMILY" != "nvlink_rackscale_family" ]]; then
     # Install AZNFS Mount Helper
     $COMPONENT_DIR/install_aznfs.sh
 

@@ -21,7 +21,10 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
         autoconf
     
     if [ "$ARCHITECTURE" = "aarch64" ]; then
-        dnf install -y mlnx-ofa_kernel \
+        doca_metadata=$(get_component_config "doca")
+        DOCA_VERSION=$(jq -r '.version // empty' <<< "$doca_metadata")
+        dnf install -y "doca-ofed-hwe${DOCA_VERSION:+-$DOCA_VERSION}" \
+                    mlnx-ofa_kernel \
                     mlnx-ofa_kernel-hwe-modules \
                     mlnx-ofa_kernel-hwe-devel \
                     mlnx-ofa_kernel-source \
@@ -32,6 +35,7 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
                     srp-hwe \
                     xpmem \
                     xpmem-hwe-modules
+        dnf_pin_packages "doca-ofed-hwe"
     else
         dnf install -y mlnx-ofa_kernel \
                     mlnx-ofa_kernel-modules \

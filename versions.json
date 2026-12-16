@@ -408,6 +408,18 @@
     "nvidia": {
         "ubuntu22.04": {
             "x86_64": {
+                "azure_vm_regular": {
+                    "nvidia_v100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    },
+                    "nvidia_a100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    }
+                },
                 "driver": {
                     "version": "580.126.16"
                 }
@@ -415,6 +427,18 @@
         },
         "ubuntu24.04": {
             "x86_64": {
+                "azure_vm_regular": {
+                    "nvidia_v100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    },
+                    "nvidia_a100": {
+                        "driver": {
+                            "version": "580"
+                        }
+                    }
+                },
                 "baremetal_3p": {
                     "nvidia_h100": {
                         "driver": {
@@ -466,78 +490,78 @@
         "almalinux8.10": {
             "x86_64": {
                 "driver": {
-                    "version": "580.178.04",
-                    "sha256": "5975a86ee45bffcb626f51ae33d1169b108186a2ea47ad651e72f13fa4b6d6f9"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel8",
-                    "version": "580.178.04-1",
-                    "sha256": "04732cd1becd3478cdf9a712fedf5d3237dc63bbf3d3c8825b31cbb532e15eb3"
+                    "version": "580.196.11-1",
+                    "sha256": "246ef837a6cdc39a15c1b47fe4b79a361b91ba96cfbb5952c90e89ef61a0c558"
                 }
             }
         },
         "almalinux9.9": {
             "x86_64": {
                 "driver": {
-                    "version": "580.178.04",
-                    "sha256": "5975a86ee45bffcb626f51ae33d1169b108186a2ea47ad651e72f13fa4b6d6f9"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel9",
-                    "version": "580.178.04-1",
-                    "sha256": "b7ec6deac2e37e8301ededbf043112bc3c23c1a01da61fcfddf269770319420b"
+                    "version": "580.196.11-1",
+                    "sha256": "c8a17e73a5a620bb6a74ab90cb2ad7837d38366b0eef48355401bf1e6bd6fb2e"
                 }
             }
         },
         "almalinux10.3": {
             "x86_64": {
                 "driver": {
-                    "version": "580.178.04",
-                    "sha256": "5975a86ee45bffcb626f51ae33d1169b108186a2ea47ad651e72f13fa4b6d6f9"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel10",
-                    "version": "580.178.04-1",
-                    "sha256": "1864cb7a194d56afddec40431178de8759272ebf8506a5131fb47cca7d368921"
+                    "version": "580.196.11-1",
+                    "sha256": "50f3e443148b4087a3299ec6f0bb889e201a6e3af9f4eb7b3242cc5c3c51feb9"
                 }
             }
         },
         "rhel8.10": {
             "x86_64": {
                 "driver": {
-                    "version": "580.126.20",
-                    "sha256": "a055dbeae72438f20335b41929a060148c82c69d2147c0d922660e8c5a265eb1"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel8",
-                    "version": "580.126.20-1",
-                    "sha256": "00a82a6b937cdb3fc306f3d081b050eed8fd5ebec1436cba15ab86771efd92a0"
+                    "version": "580.196.11-1",
+                    "sha256": "246ef837a6cdc39a15c1b47fe4b79a361b91ba96cfbb5952c90e89ef61a0c558"
                 }
             }
         },
         "rocky8.10": {
             "x86_64": {
                 "driver": {
-                    "version": "580.105.08",
-                    "sha256": "d9c6e8188672f3eb74dd04cfa69dd58479fa1d0162c8c28c8d17625763293475"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel8",
-                    "version": "580.105.08-1",
-                    "sha256": "3c51c0b8c17a3949eff9157c2e5d7e280be1a957b5083ae7ee92d05ff65cae46"
+                    "version": "580.196.11-1",
+                    "sha256": "246ef837a6cdc39a15c1b47fe4b79a361b91ba96cfbb5952c90e89ef61a0c558"
                 }
             }
         },
         "rocky9.8": {
             "x86_64": {
                 "driver": {
-                    "version": "580.105.08",
-                    "sha256": "d9c6e8188672f3eb74dd04cfa69dd58479fa1d0162c8c28c8d17625763293475"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel9",
-                    "version": "580.105.08-1",
-                    "sha256": "3c51c0b8c17a3949eff9157c2e5d7e280be1a957b5083ae7ee92d05ff65cae46"
+                    "version": "580.196.11-1",
+                    "sha256": "c8a17e73a5a620bb6a74ab90cb2ad7837d38366b0eef48355401bf1e6bd6fb2e"
                 }
             }
         },
@@ -551,13 +575,13 @@
         "rhel9.8": {
             "x86_64": {
                 "driver": {
-                    "version": "580.126.20",
-                    "sha256": "a055dbeae72438f20335b41929a060148c82c69d2147c0d922660e8c5a265eb1"
+                    "version": "580.196.11",
+                    "sha256": "ffc99e852d31cc0d01d246a35374c8ff18035b4adb328ead4cd06ef878dac57e"
                 },
                 "fabricmanager": {
                     "distribution": "rhel9",
-                    "version": "580.126.20-1",
-                    "sha256": "00a82a6b937cdb3fc306f3d081b050eed8fd5ebec1436cba15ab86771efd92a0"
+                    "version": "580.196.11-1",
+                    "sha256": "c8a17e73a5a620bb6a74ab90cb2ad7837d38366b0eef48355401bf1e6bd6fb2e"
                 }
             }
         }

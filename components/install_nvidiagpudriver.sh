@@ -40,41 +40,48 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
 elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     # APT-based NVIDIA driver installation for Ubuntu
     NVIDIA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
-    # Use the first package in each list to report the installed driver version.
     if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
         # Use the headless driver for GPU compute without desktop graphics dependencies.
-        driver_packages=(nvidia-dkms-open nvidia-headless-open nvidia-modprobe nvidia-persistenced)
+        nvidia_dkms_package=nvidia-dkms-open
+        driver_packages=("$nvidia_dkms_package" nvidia-headless-open nvidia-modprobe nvidia-persistenced)
         apt-get install -y "${driver_packages[@]/%/=${NVIDIA_DRIVER_VERSION}}"
     else
+        driver_branch=${NVIDIA_DRIVER_VERSION#*:}
+        driver_branch=${driver_branch%%[.-]*}
+        if [[ ! "$driver_branch" =~ ^[1-9][0-9]*$ ]]; then
+            echo "ERROR: Cannot determine the NVIDIA driver branch from '${NVIDIA_DRIVER_VERSION}'." >&2
+            exit 1
+        fi
+        # NVIDIA removed the branch number from Ubuntu package names in R590.
+        branch_suffix=
+        if (( driver_branch < 590 )); then
+            branch_suffix="-$driver_branch"
+        fi
+        nvidia_dkms_package="nvidia-dkms${branch_suffix}"
         apt install -y "nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION}"
 
         if [[ "$SKU" == "V100" ]]; then
             # V100 requires proprietary kernel modules
             driver_packages=(cuda-drivers)
-        elif [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
-            driver_branch=${NVIDIA_DRIVER_VERSION#*:}
-            driver_branch=${driver_branch%%[.-]*}
-            if [[ ! "$driver_branch" =~ ^[1-9][0-9]*$ ]]; then
-                echo "ERROR: Cannot determine the NVIDIA driver branch from '${NVIDIA_DRIVER_VERSION}'." >&2
-                exit 1
-            fi
-            # NVIDIA removed the branch number from Ubuntu package names in R590.
-            branch_suffix=
-            if (( driver_branch < 590 )); then
-                branch_suffix="-$driver_branch"
-            fi
-            driver_packages=("nvidia-driver${branch_suffix}-open" "nvidia-dkms${branch_suffix}-open" nvidia-modprobe)
         else
-            driver_packages=(nvidia-open)
+            nvidia_dkms_package+="-open"
+            if [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
+                driver_packages=("nvidia-driver${branch_suffix}-open" "$nvidia_dkms_package" nvidia-modprobe)
+            else
+                driver_packages=(nvidia-open)
+            fi
         fi
         apt install -y "${driver_packages[@]}"
     fi
 
-    if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-        NVIDIA_DRIVER_VERSION=$(dpkg-query -W -f='${Version}' "${driver_packages[0]}")
-        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION#*:}
-        NVIDIA_DRIVER_VERSION=${NVIDIA_DRIVER_VERSION%-*}
+    installed_driver_version=$(dpkg-query -W -f='${Version}' "$nvidia_dkms_package")
+    installed_driver_version=${installed_driver_version#*:}
+    installed_driver_version=${installed_driver_version%-*}
+    if [[ $NVIDIA_DRIVER_VERSION =~ ^[0-9]+$ && $installed_driver_version != "$NVIDIA_DRIVER_VERSION".* ]]; then
+        echo "ERROR: ${nvidia_dkms_package} version '${installed_driver_version}' does not match pinned branch ${NVIDIA_DRIVER_VERSION}." >&2
+        exit 1
     fi
+    NVIDIA_DRIVER_VERSION=$installed_driver_version
 
     # Remove unused configuration file if created by the NVIDIA driver package
     rm -f /etc/modprobe.d/nvidia-graphics-drivers-kms.conf

@@ -40,11 +40,11 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
 elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     # APT-based NVIDIA driver installation for Ubuntu
     NVIDIA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
+    apt install -y "nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION}"
     if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
         # Use the headless driver for GPU compute without desktop graphics dependencies.
         nvidia_dkms_package=nvidia-dkms-open
         driver_packages=("$nvidia_dkms_package" nvidia-headless-open nvidia-modprobe nvidia-persistenced)
-        apt-get install -y "${driver_packages[@]/%/=${NVIDIA_DRIVER_VERSION}}"
     else
         driver_branch=${NVIDIA_DRIVER_VERSION#*:}
         driver_branch=${driver_branch%%[.-]*}
@@ -58,7 +58,6 @@ elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
             branch_suffix="-$driver_branch"
         fi
         nvidia_dkms_package="nvidia-dkms${branch_suffix}"
-        apt install -y "nvidia-driver-pinning-${NVIDIA_DRIVER_VERSION}"
 
         if [[ "$SKU" == "V100" ]]; then
             # V100 requires proprietary kernel modules
@@ -71,8 +70,9 @@ elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
                 driver_packages=(nvidia-open)
             fi
         fi
-        apt install -y "${driver_packages[@]}"
     fi
+    apt install -y "${driver_packages[@]}"
+
 
     installed_driver_version=$(dpkg-query -W -f='${Version}' "$nvidia_dkms_package")
     installed_driver_version=${installed_driver_version#*:}

@@ -9,9 +9,8 @@ CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $cuda_metadata)
 CUDA_MAJOR_VERSION=$(echo $CUDA_DRIVER_VERSION | cut -d. -f1)
 
 if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then 
-    NVSHMEM_CUDA_REPO="https://developer.download.nvidia.com/compute/cuda/repos/rhel9/sbsa"
-    dnf install -y --nogpgcheck \
-        --repofrompath=cuda-rhel9-sbsa,$NVSHMEM_CUDA_REPO \
+    # Provided by the PMC HPC repository that install_utils.sh configures.
+    dnf install -y \
         libnvshmem3-cuda-$CUDA_MAJOR_VERSION libnvshmem3-devel-cuda-$CUDA_MAJOR_VERSION libnvshmem3-static-cuda-$CUDA_MAJOR_VERSION
     nvshmem_version=$(dnf list installed | grep libnvshmem3-cuda-$CUDA_MAJOR_VERSION | awk '{print $2}')
 elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then

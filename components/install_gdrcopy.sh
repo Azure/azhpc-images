@@ -24,39 +24,25 @@ if [[ "$TARGET_NODE_TYPE" == "azure_vm_akshost" ]]; then
     fi
 else    
     if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
-        kernel_version=$(uname -r | sed 's/\-/./g')
-        kernel_version=${kernel_version%.*}
-
-        # dnf will automatically pick the correct nvidia driver version for
-        # gdrcopy kmod package
-
         if [ "$ARCHITECTURE" = "aarch64" ]; then
-            # Install gdrcopy kmod and devel packages from PMC
-            dnf -y install gdrcopy \
-                            gdrcopy-hwe-kmod \
-                            gdrcopy-devel \
-                            gdrcopy-service
-            GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.aarch64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
+            gdrcopy_kmod=gdrcopy-hwe-kmod
+        elif [ "$SKU" = "V100" ]; then
+            # V100 uses the proprietary NVIDIA driver (cuda), not cuda-open.
+            gdrcopy_kmod=gdrcopy-proprietary-kmod
         else
-            # V100 runs the proprietary NVIDIA driver (cuda); gdrcopy-kmod is built for
-            # the open driver (cuda-open), so V100 needs the proprietary gdrdrv module.
-            if [ "$SKU" = "V100" ]; then
-                gdrcopy_kmod=gdrcopy-proprietary-kmod
-            else
-                gdrcopy_kmod=gdrcopy-kmod
-            fi
-            # gdrcopy_sanity and the other test tools ship per CUDA version (e.g. gdrcopy-tests-13-0).
-            cuda_metadata=$(get_component_config "cuda")
-            CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< "$cuda_metadata")
-            # Install gdrcopy kmod and devel packages from PMC
-            dnf install -y gdrcopy \
-                            "${gdrcopy_kmod}" \
-                            gdrcopy-devel \
-                            gdrcopy-service \
-                            "gdrcopy-tests-${CUDA_DRIVER_VERSION//./-}"
-            GDRCOPY_VERSION=$(sudo dnf list installed | grep -i gdrcopy.x86_64 | sed 's/.*[[:space:]]\([0-9.]*-[0-9]*\)\..*/\1/')
+            gdrcopy_kmod=gdrcopy-kmod
         fi
 
+        # GDRCopy 2.7 ships gdrcopy_sanity and the other tests in a CUDA-specific RPM.
+        cuda_metadata=$(get_component_config "cuda")
+        CUDA_DRIVER_VERSION=$(jq -er '.driver.version' <<< "$cuda_metadata")
+        dnf install -y gdrcopy \
+            "${gdrcopy_kmod}" \
+            gdrcopy-devel \
+            gdrcopy-service \
+            "gdrcopy-tests-${CUDA_DRIVER_VERSION//./-}"
+        GDRCOPY_VERSION=$(rpm -q --qf '%{VERSION}-%{RELEASE}' gdrcopy)
+        GDRCOPY_VERSION=${GDRCOPY_VERSION%.azl3}
     else
         git clone https://github.com/NVIDIA/gdrcopy.git
         pushd gdrcopy/packages/

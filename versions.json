@@ -173,9 +173,9 @@
                 "url": "https://content.mellanox.com/hpc/hpc-x/v2.51_cuda13/hpcx-v2.51-gcc-doca_ofed-ubuntu26.04-cuda13-aarch64.tbz"
             },
             "x86_64": {
-                "version": "2.51",
-                "sha256": "c36e0c19417e8ca11fadf65670e6133a7c60d53153ce5f0d46cf88b7db1aa902",
-                "url": "https://content.mellanox.com/hpc/hpc-x/v2.51_cuda13/hpcx-v2.51-gcc-doca_ofed-ubuntu26.04-cuda13-x86_64.tbz"
+                "version": "2.52",
+                "sha256": "86334f680e3c1cbfa800dcdfc4497772f898762e80bc2eb4fd7aeb01d0d2b683",
+                "url": "https://content.mellanox.com/hpc/hpc-x/v2.52_cuda13/hpcx-v2.52-gcc-doca_ofed-ubuntu26.04-cuda13-x86_64.tbz"
             }
         },
         "almalinux8.10": {
@@ -208,9 +208,9 @@
         },
         "almalinux10.3": {
             "x86_64": {
-                "version": "2.51",
-                "sha256": "6b8c5ce449ea9e377a4e25c44712092d6f70a11bcdf7d2280c11b24da82cb23f",
-                "url": "https://content.mellanox.com/hpc/hpc-x/v2.51_cuda13/hpcx-v2.51-gcc-doca_ofed-redhat10-cuda13-x86_64.tbz"
+                "version": "2.52",
+                "sha256": "3aab02ff3e31a5940c55844b443ba71e7e068dbd011cbb39566ae379adc62dd4",
+                "url": "https://content.mellanox.com/hpc/hpc-x/v2.52_cuda13/hpcx-v2.52-gcc-doca_ofed-redhat10-cuda13-x86_64.tbz"
             }
         },
         "rhel8.10": {
@@ -278,9 +278,9 @@
     "hpcx_amd": {
         "ubuntu26.04": {
             "x86_64": {
-                "version": "2.51",
-                "sha256": "c36e0c19417e8ca11fadf65670e6133a7c60d53153ce5f0d46cf88b7db1aa902",
-                "url": "https://content.mellanox.com/hpc/hpc-x/v2.51_cuda13/hpcx-v2.51-gcc-doca_ofed-ubuntu26.04-cuda13-x86_64.tbz"
+                "version": "2.52",
+                "sha256": "86334f680e3c1cbfa800dcdfc4497772f898762e80bc2eb4fd7aeb01d0d2b683",
+                "url": "https://content.mellanox.com/hpc/hpc-x/v2.52_cuda13/hpcx-v2.52-gcc-doca_ofed-ubuntu26.04-cuda13-x86_64.tbz"
             }
         },
         "ubuntu22.04": {

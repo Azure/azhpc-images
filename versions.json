@@ -518,7 +518,7 @@
                 "azure_vm_regular": {
                     "nvidia_vr200": {
                         "driver": {
-                            "version": "620.70.10-1ubuntu1",
+                            "version": "620.70.10",
                             "major_version": "620",
                             "source": "private",
                             "repo_file": "nvidia-driver-local-repo-ubuntu2604-620.70.10_1.0-1_arm64.deb",

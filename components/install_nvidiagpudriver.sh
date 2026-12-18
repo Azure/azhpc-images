@@ -216,10 +216,8 @@ else
         dnf install -y nvidia-imex-${IMEX_VERSION}
     elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
         if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
-            NVIDIA_IMEX_LIBRARY_VERSION=$(jq -r '.driver.version' <<< $nvidia_metadata)
-            apt-get install -y \
-                "libnvidia-imex1=${NVIDIA_IMEX_LIBRARY_VERSION}" \
-                "nvidia-imex-direct=${IMEX_VERSION}"
+            # The NVIDIA driver pin selects the matching IMEX compatibility library.
+            apt-get install -y libnvidia-imex1 "nvidia-imex-direct=${IMEX_VERSION}"
         else
             apt-get install nvidia-imex -y
         fi

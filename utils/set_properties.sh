@@ -32,7 +32,7 @@ export TARGET_NODE_TYPE="${TARGET_NODE_TYPE:-azure_vm_regular}"
 # Callers may set SKU_FAMILY directly in their environment to override.
 if [[ -z "${SKU_FAMILY:-}" ]]; then
     case "${SKU:-}" in
-        GB200|GB300) export SKU_FAMILY="gb-family" ;;
+        GB200|GB300|VR200) export SKU_FAMILY="gb-family" ;;
         A100|H100|H200) export SKU_FAMILY="A100plus" ;;
         *)           export SKU_FAMILY="${SKU:-}" ;;
     esac

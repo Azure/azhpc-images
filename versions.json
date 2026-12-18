@@ -1352,14 +1352,14 @@
     },
     "pmix": {
         "common": {
-            "version": "4.2.9-2"
+            "version": "4"
         },
         "azurelinux3.0": {
             "x86_64": {
-                "version": "5.0.1-1"
+                "version": "5"
             },
             "aarch64": {
-                "version": "5.0.1-1"
+                "version": "5"
             }
         }
     },

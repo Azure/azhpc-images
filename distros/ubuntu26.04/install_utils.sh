@@ -18,7 +18,18 @@ apt-get update
 # during the transition to Ubuntu 26.04.
 apt-get -y --allow-remove-essential install coreutils-from-gnu coreutils-from-uutils-
 apt-get -y install build-essential
-apt-get -y install numactl \
+apt-get -y install ca-certificates \
+                   gcc \
+                   g++ \
+                   git \
+                   gnupg \
+                   make \
+                   mokutil \
+                   numactl \
+                   pciutils \
+                   chrony \
+                   cloud-init \
+                   walinuxagent \
                    rpm \
                    libnuma-dev \
                    libmpc-dev \
@@ -49,6 +60,7 @@ apt-get -y install numactl \
                    net-tools \
                    libsecret-1-0 \
                    python3 \
+                   python3-dev \
                    python3-pip \
                    python3-setuptools \
                    pkg-config \
@@ -71,9 +83,9 @@ $COMPONENT_DIR/install_cuda_repo_and_dkms.sh
 # and sha256-verified for reproducibility.
 # TODO(ubuntu26.04): once PMC publishes azcopy for 26.04, switch back to
 # `apt-get -y install azcopy` to align with the other Ubuntu distros.
-AZCOPY_VERSION="10.32.3"
-AZCOPY_DEB_URL="https://github.com/Azure/azure-storage-azcopy/releases/download/v${AZCOPY_VERSION}/azcopy-${AZCOPY_VERSION}.x86_64.deb"
-AZCOPY_DEB_SHA256="fab3836155cfe2fd250448f875a35dc593c91cd148d4276d39f242ce10ca861c"
+azcopy_metadata=$(get_component_config "azcopy")
+AZCOPY_DEB_URL=$(jq -r '.url' <<< "$azcopy_metadata")
+AZCOPY_DEB_SHA256=$(jq -r '.sha256' <<< "$azcopy_metadata")
 curl -fsSL -o azcopy.deb "${AZCOPY_DEB_URL}"
 echo "${AZCOPY_DEB_SHA256}  azcopy.deb" | sha256sum --check --strict
 apt-get -y install ./azcopy.deb
@@ -84,7 +96,8 @@ if sku_uses_ipoib; then
 fi
 echo ib_umad | sudo tee /etc/modules-load.d/ib_umad.conf
 
-# copy kvp client file
+# Install Hyper-V KVP daemon and copy the KVP client
+$COMPONENT_DIR/install_hyperv_kvp.sh
 $COMPONENT_DIR/copy_kvp_client.sh
 
 # copy torset tool

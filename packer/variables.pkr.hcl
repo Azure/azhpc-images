@@ -148,7 +148,7 @@ locals {
     "Standard_ND128isr_NDR_GB200_v6"        = "GB200"
     "Standard_ND128isr_GB300_v6"            = "GB200"
     "ND144ISR_ETH_GB200_METAL_V6"           = "GB200"
-    "Standard_ND128isr_VR200_v6"            = "VR200"
+    "Standard_ND168isr_VR_NVL72_v7"         = "VR200"
     "ND144ISR_ETH_VR200_METAL_V6"           = "VR200"
     "Standard_NC144lds_xl_RTXPRO6000BSE_v6" = "NCv6"
   }
@@ -621,6 +621,7 @@ locals {
     "NCv6"               = ["centraluseuap", "westus2", "southeastasia"]
     "GB200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope"]
     "GB200_baremetal_1p" = ["southeastus5", "northeastus5", "centralus", "westeurope", "eastus2euap"]
+    "VR200"              = ["centraluseuap", "eastus2euap", "northeurope", "westeurope","canadacentral"]
     "A100"               = concat(local._sig_replication_default, ["japaneast", "westeurope"])
   }
 
@@ -712,7 +713,7 @@ locals {
     "Standard_ND96isr_MI300X_v5"            = ["azure_vm_regular"]
     "Standard_ND128isr_NDR_GB200_v6"        = ["azure_vm_regular", "azure_vm_akshost", "baremetal_3p"]
     "Standard_ND128isr_GB300_v6"            = ["azure_vm_regular", "azure_vm_akshost"]
-    "Standard_ND128isr_VR200_v6"            = ["azure_vm_regular"]
+    "Standard_ND168isr_VR_NVL72_v7"         = ["azure_vm_regular"]
     "Standard_NC144lds_xl_RTXPRO6000BSE_v6" = ["azure_vm_regular"]
     "ND144ISR_ETH_GB200_METAL_V6"           = ["baremetal_1p"]
     "ND144ISR_ETH_VR200_METAL_V6"           = ["baremetal_1p"]
@@ -792,7 +793,8 @@ locals {
     "aarch64" = {
       "Marketplace-Non-FIPS" = {
         "ubuntu" = {
-          "24.04" = ["Canonical", "ubuntu-24_04-lts", "server-arm64"]
+          "24.04" = ["Canonical", "ubuntu-24_04-lts", "server-arm64"],
+          "26.04" = ["Canonical", "ubuntu-26_04-lts", "server-arm64"]
         },
         "azurelinux" = {
           "3.0" = ["MicrosoftCBLMariner", "azure-linux-3", "azure-linux-3-kernel-hwe-arm64"]

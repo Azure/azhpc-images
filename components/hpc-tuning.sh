@@ -25,11 +25,40 @@ elif [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     if dnf list installed azsec-monitor >/dev/null 2>&1; then dnf remove -y azsec-monitor; fi
 fi
 
+# Install and enable the distro-native kdump service. Do not start it while
+# building the image; it becomes active after booting with crashkernel memory.
+if [[ $DISTRIBUTION == ubuntu* ]]; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y kdump-tools
+    if grep -q '^USE_KDUMP=' /etc/default/kdump-tools; then
+        sed -i 's/^USE_KDUMP=.*/USE_KDUMP=1/' /etc/default/kdump-tools
+    else
+        echo 'USE_KDUMP=1' >> /etc/default/kdump-tools
+    fi
+    systemctl enable kdump-tools
+elif [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]] || [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
+    dnf install -y kexec-tools
+    systemctl enable kdump
+fi
+
+hpc_sysctl_conf=/etc/sysctl.d/99-zz-azure-hpc.conf
+mkdir -p /etc/sysctl.d
+cat > "${hpc_sysctl_conf}" <<'EOF'
+# Loaded after Ubuntu's 99-cloudimg-udp.conf so the HPC rmem_max wins on boot.
+# Neighbor cache thresholds apply to all HPC SKUs.
+net.ipv4.neigh.default.gc_thresh1 = 4096
+net.ipv4.neigh.default.gc_thresh2 = 8192
+net.ipv4.neigh.default.gc_thresh3 = 16384
+EOF
+
 if [[ "${NVLINK_RACKSCALE,,}" == "true" ]]; then
-    echo "net.core.rmem_max = 2147483647" >> /etc/sysctl.conf
-    echo "net.core.wmem_max = 2147483647" >> /etc/sysctl.conf
-    echo "net.ipv4.tcp_rmem = 4096 67108864 1073741824" >> /etc/sysctl.conf
-    echo "net.ipv4.tcp_wmem = 4096 67108864 1073741824" >> /etc/sysctl.conf
+    cat >> "${hpc_sysctl_conf}" <<'EOF'
+
+# Larger socket and TCP buffers are only enabled on NVLink Rackscale.
+net.core.rmem_max = 2147483647
+net.core.wmem_max = 2147483647
+net.ipv4.tcp_rmem = 4096 67108864 1073741824
+net.ipv4.tcp_wmem = 4096 67108864 1073741824
+EOF
 
     echo "NUMAPolicy=bind" | tee -a /etc/systemd/system.conf
     echo "NUMAMask=0-1" | tee -a /etc/systemd/system.conf
@@ -52,12 +81,15 @@ if [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DIS
     sudo systemctl daemon-reexec
 fi
 
-# Enable reclaim mode
 echo "vm.zone_reclaim_mode = 1" >> /etc/sysctl.conf
-echo "net.ipv4.neigh.default.gc_thresh1 = 4096" >> /etc/sysctl.conf
-echo "net.ipv4.neigh.default.gc_thresh2 = 8192" >> /etc/sysctl.conf
-echo "net.ipv4.neigh.default.gc_thresh3 = 16384" >> /etc/sysctl.conf
 echo "sunrpc.tcp_max_slot_table_entries = 128" >> /etc/sysctl.conf
+
+# Prefer IPv4-mapped addresses when both IPv4 and IPv6 are available.
+if grep -Eq '^[[:space:]#]*precedence[[:space:]]+::ffff:0:0/96([[:space:]]|$)' /etc/gai.conf; then
+    sed -i -E 's|^[[:space:]#]*precedence[[:space:]]+::ffff:0:0/96([[:space:]]+[0-9]+)?.*|precedence ::ffff:0:0/96  100|' /etc/gai.conf
+else
+    echo "precedence ::ffff:0:0/96  100" >> /etc/gai.conf
+fi
 
 ## Systemd service for starting sunrpc and adding setting parameters
 cat <<EOF >/usr/sbin/sunrpc_tcp_settings.sh
@@ -82,6 +114,9 @@ RemainAfterExit=true
 [Install]
 WantedBy=multi-user.target
 EOF
+
+# Apply the network settings during image provisioning as well as at boot.
+sysctl -p "${hpc_sysctl_conf}"
 
 systemctl enable sunrpc_tcp_settings
 systemctl start sunrpc_tcp_settings

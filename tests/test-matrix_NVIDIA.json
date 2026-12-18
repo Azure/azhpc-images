@@ -43,15 +43,17 @@
                     "check_sunrpc_tcp_settings"
                 ]
             },
-            "gb-family":{
+            "nvlink_rackscale_family":{
                 "components": [
                     "check_nvidia_driver",
+                    "check_gdrcopy",
                     "check_cuda",
                     "check_nccl",
                     "check_docker",
                     "check_dcgm",
                     "check_nvlink",
                     "check_nvbandwidth",
+                    "check_mpifileutils",
                     "check_nvloom"
                 ],
                 "services": [
@@ -68,7 +70,7 @@
                 "components": [],
                 "services": []
             },
-            "gb-family":{
+            "nvlink_rackscale_family":{
                 "components": [
                     "check_nvidia_driver",
                     "check_cuda",
@@ -105,7 +107,7 @@
                 "components": [],
                 "services": []
             },
-            "gb-family":{
+            "nvlink_rackscale_family":{
                 "components": [
                     "check_nvidia_driver",
                     "check_nvlink"
@@ -119,11 +121,52 @@
         }
     },
     "ubuntu26.04": {
-        "_comment": "Lustre is still omitted until AMLFS publishes packages for resolute / kernel 7.0.",
+        "_comment": "Lustre is omitted by the shared installer for kernels >= 7.",
         "azure_vm_regular": {
-            "common":{
-                "components": ["check_nvidia_driver", "check_impi_2021", "check_gdrcopy", "check_cuda", "check_nccl", "check_aocl", "check_aocc", "check_docker", "check_dcgm", "check_nvlink", "check_mpifileutils"],
-                "services": ["check_sku_customization", "check_nvidia_fabricmanager", "check_nvidia_persistenced", "check_sunrpc_tcp_settings", "check_azure_persistent_rdma_naming"]
+            "common": {
+                "components": [
+                    "check_nvidia_driver",
+                    "check_impi_2021",
+                    "check_gdrcopy",
+                    "check_cuda",
+                    "check_nccl",
+                    "check_aocl",
+                    "check_aocc",
+                    "check_docker",
+                    "check_dcgm",
+                    "check_nvlink",
+                    "check_mpifileutils"
+                ],
+                "services": [
+                    "check_sku_customization",
+                    "check_nvidia_fabricmanager",
+                    "check_nvidia_persistenced",
+                    "check_sunrpc_tcp_settings",
+                    "check_azure_persistent_rdma_naming"
+                ]
+            },
+            "nvlink_rackscale_family":{
+                "components": [
+                    "check_nvidia_driver",
+                    "check_hyperv_devices",
+                    "check_gdrcopy",
+                    "check_cuda",
+                    "check_nccl",
+                    "check_docker",
+                    "check_dcgm",
+                    "check_nvlink",
+                    "check_nvbandwidth",
+                    "check_nvshmem",
+                    "check_mpifileutils",
+                    "check_nvloom"
+                ],
+                "services": [
+                    "check_sku_customization",
+                    "check_nvidia_persistenced",
+                    "check_nvidia_imex",
+                    "check_sunrpc_tcp_settings",
+                    "check_azure_persistent_rdma_naming"
+                ]
             }
         }
     },
@@ -319,7 +362,7 @@
                     "check_azure_persistent_rdma_naming"
                 ]
             },
-            "gb-family": {
+            "nvlink_rackscale_family": {
                 "components": [
                     "check_nvidia_driver",
                     "check_cuda",

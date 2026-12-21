@@ -50,17 +50,23 @@ LIBFABRIC_PATH=/opt/libfabric
 write_component_version "HPCX" $HPCX_VERSION
 
 ############################################################################
-# @Brief    : Patch HPC-X's bundled UCX source so hpcx_rebuild.sh --rebuild-ucx
-#             builds a UCX that does not hang in ucs_netlink_send_request() on
-#             kernels that append NLMSG_DONE to the last route-dump datagram
-#             (Ubuntu 5.15.0-198, hence linux-azure 5.15.0-1123+). Any UCX
-#             endpoint that considers the TCP transport hangs, e.g. MPI over
-#             default UCX_TLS: https://github.com/openucx/ucx/issues/12070
-# TODO      : Remove once HPC-X ships a UCX with the upstream fix.
+# @Brief    : Patch HPC-X's bundled UCX source before hpcx_rebuild.sh
+#             --rebuild-ucx builds it:
+#             1) Netlink route-dump hang (https://github.com/openucx/ucx/issues/12070)
+#                on kernels that append NLMSG_DONE to the last datagram
+#                (Ubuntu 5.15.0-198 / linux-azure 5.15.0-1123+).
+#             2) DC Full Handshake latency (https://github.com/openucx/ucx/pull/11498):
+#                adds +140ns to dc_mlx5 latency on OOO / Adaptive-Routing IB
+#                fabrics so UCX < 1.23.0 selects ud_mlx5 for small eager tag
+#                lanes at np > 256 instead of pure dc_mlx5, preventing
+#                dc_mlx5 local_ack_timeout_err storms on osu_alltoall.
+# TODO      : Remove once all distros ship HPC-X >= 2.52 (UCX >= 1.23.0) with
+#             both upstream fixes.
 ############################################################################
-patch_hpcx_ucx_source_netlink_dump() {
-    local patch_file=${COMPONENT_DIR}/patches/ucx-netlink-dump-done.patch
-    local ucx_tarball ucx_name work_dir ucx_src
+patch_hpcx_ucx_source() {
+    local netlink_patch=${COMPONENT_DIR}/patches/ucx-netlink-dump-done.patch
+    local dc_fhs_patch=${COMPONENT_DIR}/patches/ucx-dc-fhs-latency.patch
+    local ucx_tarball ucx_name work_dir ucx_src patched=false
 
     ucx_tarball=$(find "${HPCX_PATH}/sources" -maxdepth 1 -name 'ucx-*.tar.gz' | head -n1)
     if [[ -z "${ucx_tarball}" ]]; then
@@ -74,10 +80,33 @@ patch_hpcx_ucx_source_netlink_dump() {
 
     if grep -qF 'msg_done = ucs_netlink_is_msg_done((const struct nlmsghdr *)recv_msg);' \
             "${ucx_src}/src/ucs/sys/netlink.c"; then
-        patch -d "${ucx_src}" -p1 < "${patch_file}"
-        tar -czf "${ucx_tarball}" -C "${work_dir}" "${ucx_name}"
+        patch -d "${ucx_src}" -p1 < "${netlink_patch}"
+        patched=true
     else
-        echo "${ucx_name} does not have the netlink dump hang; skipping UCX patch"
+        echo "${ucx_name} does not have the netlink dump hang; skipping netlink UCX patch"
+    fi
+
+    local dc_mlx5_c="${ucx_src}/src/uct/ib/mlx5/dc/dc_mlx5.c"
+    local rc_common_h="${ucx_src}/src/uct/ib/mlx5/rc/rc_mlx5_common.h"
+    if [[ -f "${dc_mlx5_c}" ]] && ! grep -qF 'FULL_HANDSHAKE_LATENCY' "${dc_mlx5_c}"; then
+        if grep -qF 'UCS_CONFIG_TYPE_ULUNITS' "${dc_mlx5_c}"; then
+            if grep -qF 'dp_ordering_devx' "${rc_common_h}"; then
+                patch -d "${ucx_src}" -p1 < "${dc_fhs_patch}"
+            else
+                # UCX 1.19 (HPC-X 2.24.1) predates openucx/ucx#10813 which split
+                # dp_ordering into dp_ordering_devx.
+                sed 's/dp_ordering_devx/dp_ordering/g' "${dc_fhs_patch}" | patch -d "${ucx_src}" -p1
+            fi
+            patched=true
+        else
+            echo "${ucx_name} has pre-1.19 dc_mlx5 layout; skipping DC FHS latency UCX patch"
+        fi
+    else
+        echo "${ucx_name} already has DC FHS latency (or lacks mlx5 dc_mlx5.c); skipping DC FHS UCX patch"
+    fi
+
+    if [[ "${patched}" == true ]]; then
+        tar -czf "${ucx_tarball}" -C "${work_dir}" "${ucx_name}"
     fi
 
     rm -rf "${work_dir}"
@@ -108,14 +137,24 @@ fi
 
 REBUILD_UCX=false
 if sku_uses_ucx; then
-    if [[ "$GPU" == "AMD" ]]; then
-        # Rebuild UCX with ROCm support.
-        REBUILD_UCX=true
-    elif [[ "$DISTRIBUTION" == "ubuntu22.04" ]]; then
-        # linux-azure 5.15.0-1123+ triggers the UCX netlink route-dump hang, so
-        # rebuild UCX from the patched source (see patch_hpcx_ucx_source_netlink_dump).
+    # Backport openucx/ucx#11498 (UCT/DC: Adjust DC FHS latency) for HPC-X < 2.52
+    # (UCX < 1.23.0). Without the +140ns full-handshake latency penalty on OOO /
+    # Adaptive-Routing IB fabrics, UCX selects pure dc_mlx5 instead of ud_mlx5 for
+    # small eager tag lanes at np > 256, causing dc_mlx5 local_ack_timeout_err storms
+    # under osu_alltoall. HPC-X 2.52+ ships UCX 1.23.0 with the fix (only rebuild
+    # there when AMD requires ROCm).
+    if [[ "$GPU" == "AMD" ]] || [[ "$(printf '%s\n' "2.52" "${HPCX_VERSION}" | sort -V | head -n1)" != "2.52" ]]; then
         REBUILD_UCX=true
     fi
+    # Previous selective REBUILD_UCX logic (restore once all distros ship HPC-X >= 2.52):
+    # if [[ "$GPU" == "AMD" ]]; then
+    #     # Rebuild UCX with ROCm support.
+    #     REBUILD_UCX=true
+    # elif [[ "$DISTRIBUTION" == "ubuntu22.04" ]]; then
+    #     # linux-azure 5.15.0-1123+ triggers the UCX netlink route-dump hang, so
+    #     # rebuild UCX from the patched source (see patch_hpcx_ucx_source).
+    #     REBUILD_UCX=true
+    # fi
 fi
 
 # Rebuilding UCX is done by hpcx_rebuild.sh, so it always requires an HPC-X rebuild.
@@ -133,7 +172,7 @@ if [[ "$REBUILD_HPCX" == true ]]; then
     HPCX_REBUILD_ARGS=()
     HPCX_REBUILD_ENV=()
     if [[ "$REBUILD_UCX" == true ]]; then
-        patch_hpcx_ucx_source_netlink_dump
+        patch_hpcx_ucx_source
         HPCX_REBUILD_ARGS+=(--rebuild-ucx)
         UCX_PATH=${HPCX_PATH}/ucx/hpcx-rebuild
     fi

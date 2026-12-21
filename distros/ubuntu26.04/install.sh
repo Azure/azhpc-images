@@ -41,7 +41,7 @@ if [[ "$GPU" == "AMD" ]]; then
     $COMPONENT_DIR/install_rocm.sh
 fi
 
-# Install MPI libraries. HPC-X 2.51 supplies the Open MPI 5, PMIx 5, hwloc,
+# Install MPI libraries. HPC-X 2.52 supplies the Open MPI 5, PMIx 5, hwloc,
 # and libevent stack used on Ubuntu 26.04.
 $COMPONENT_DIR/install_mpis.sh
 

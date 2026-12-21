@@ -43,9 +43,6 @@ sudo dnf install -y wget
 sudo dnf install -y net-tools
 
 sudo dnf install -y python3.12
-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.6 20
-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 10
-alternatives --set python3 /usr/bin/python3.6
 
 # Install EPEL repository
 dnf install -y epel-release

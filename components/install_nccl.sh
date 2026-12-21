@@ -9,6 +9,7 @@ NCCL_VERSION=$(jq -r '.version' <<< $nccl_metadata)
 NCCL_SHA256=$(jq -r '.sha256 // empty' <<< $nccl_metadata)
 NCCL_RDMA_SHARP_REF=$(jq -r '.rdmasharpplugins.ref // .rdmasharpplugins.branch // empty' <<< $nccl_metadata)
 NCCL_RDMA_SHARP_COMMIT=$(jq -r '.rdmasharpplugins.commit' <<< $nccl_metadata)
+NCCL_SOURCE=$(jq -r '.source // "public"' <<< $nccl_metadata)
 
 cuda_metadata=$(get_component_config "cuda")
 CUDA_DRIVER_VERSION=$(jq -r '.driver.version' <<< $cuda_metadata)
@@ -36,10 +37,21 @@ fi
 
 pushd /tmp
 if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
-    apt-get install -y libnccl2 libnccl-dev
+    if [[ "$NCCL_SOURCE" == "private" ]]; then
+        NCCL_REPO_FILE=$(jq -r '.repo_file' <<< $nccl_metadata)
+        NCCL_REPO_DIR=${NCCL_REPO_FILE%%_*}
+        verify_checksum "$TOP_DIR/internal_bits/$NCCL_REPO_FILE" "$NCCL_SHA256"
+        apt install -y "$TOP_DIR/internal_bits/$NCCL_REPO_FILE"
+        cp /var/$NCCL_REPO_DIR/nccl-local-*-keyring.gpg /usr/share/keyrings/
+        apt-get update
+        apt-get install -y "libnccl2=${NCCL_VERSION}" "libnccl-dev=${NCCL_VERSION}"
+    elif [[ "$SKU" == "VR200" ]]; then
+        apt-get install -y "libnccl2=${NCCL_VERSION}" "libnccl-dev=${NCCL_VERSION}"
+    else
+        apt-get install -y libnccl2 libnccl-dev
+    fi
     apt-mark hold libnccl2
     apt-mark hold libnccl-dev
-    NCCL_VERSION=$(dpkg-query -W -f='${Version}' libnccl2 | sed 's/+cuda.*//')
 else
     download_and_verify ${NCCL_DOWNLOAD_URL} ${NCCL_SHA256}
     tar -xvf ${TARBALL}
@@ -130,7 +142,11 @@ mv nccl-tests /opt/.
 module unload mpi/hpcx
 popd
 
-write_component_version "NCCL" ${NCCL_VERSION}
+if [[ $DISTRIBUTION == "ubuntu26.04" ]]; then
+    write_component_version "NCCL" "$(dpkg-query -W -f='${Version}' libnccl2 | sed 's/+cuda.*//')"
+else
+    write_component_version "NCCL" "$NCCL_VERSION"
+fi
 
 if [[ $DISTRIBUTION == "ubuntu22.04" ]]; then
     # patchelf is only needed at build time (nccl-rdma-sharp-plugins' make install

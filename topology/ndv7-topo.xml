@@ -1,0 +1,86 @@
+<system version="1">
+  <cpu numaid="0" affinity="00,00000000,00000000,000fffff,ffffffff,ffffffff" arch="arm64">
+    <pci busid="0000:01:00.0" class="0x030200" vendor="0x10de" device="0x3041" subsystem_vendor="0x10de" subsystem_device="0x221a" link_speed="64.0 GT/s PCIe" link_width="2">
+      <gpu dev="0" sm="107" rank="0" gdr="1" mlopart="-1">
+        <nvlink target="fffffff:ffff:ff" tclass="0x068000" count="36"/>
+        <c2c bw="63423" count="7"/>
+      </gpu>
+    </pci>
+    <pci busid="0101:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib0" dev="0" latency="0.000000" speed="800000" port="1" rail="0" plane="0" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib0" dev="0" latency="0.000000" speed="800000" port="1" rail="0" plane="0" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib0" dev="0" latency="0.000000" speed="800000" port="1" rail="0" plane="0" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0103:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib2" dev="2" latency="0.000000" speed="800000" port="1" rail="0" plane="1" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib2" dev="2" latency="0.000000" speed="800000" port="1" rail="0" plane="1" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib2" dev="2" latency="0.000000" speed="800000" port="1" rail="0" plane="1" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0105:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib4" dev="4" latency="0.000000" speed="800000" port="1" rail="0" plane="2" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib4" dev="4" latency="0.000000" speed="800000" port="1" rail="0" plane="2" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib4" dev="4" latency="0.000000" speed="800000" port="1" rail="0" plane="2" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0107:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib6" dev="6" latency="0.000000" speed="800000" port="1" rail="0" plane="3" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib6" dev="6" latency="0.000000" speed="800000" port="1" rail="0" plane="3" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib6" dev="6" latency="0.000000" speed="800000" port="1" rail="0" plane="3" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0000:02:00.0" class="0x030200" vendor="0x10de" device="0x3041" subsystem_vendor="0x10de" subsystem_device="0x221a" link_speed="64.0 GT/s PCIe" link_width="2">
+      <gpu dev="1" sm="107" rank="1" gdr="1" mlopart="-1">
+        <nvlink target="fffffff:ffff:ff" tclass="0x068000" count="36"/>
+        <c2c bw="63423" count="7"/>
+      </gpu>
+    </pci>
+  </cpu>
+  <cpu numaid="1" affinity="ff,ffffffff,ffffffff,fff00000,00000000,00000000" arch="arm64">
+    <pci busid="0102:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib1" dev="1" latency="0.000000" speed="800000" port="1" rail="1" plane="0" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib1" dev="1" latency="0.000000" speed="800000" port="1" rail="1" plane="0" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib1" dev="1" latency="0.000000" speed="800000" port="1" rail="1" plane="0" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0104:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib3" dev="3" latency="0.000000" speed="800000" port="1" rail="1" plane="1" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib3" dev="3" latency="0.000000" speed="800000" port="1" rail="1" plane="1" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib3" dev="3" latency="0.000000" speed="800000" port="1" rail="1" plane="1" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0106:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib5" dev="5" latency="0.000000" speed="800000" port="1" rail="1" plane="2" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib5" dev="5" latency="0.000000" speed="800000" port="1" rail="1" plane="2" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib5" dev="5" latency="0.000000" speed="800000" port="1" rail="1" plane="2" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0108:00:00.0" class="0x020700" vendor="0x15b3" device="0x101e" subsystem_vendor="0x15b3" subsystem_device="0x0671" link_speed="64.0 GT/s PCIe" link_width="16">
+      <nic>
+        <gin name="mlx5_ib7" dev="7" latency="0.000000" speed="800000" port="1" rail="1" plane="3" maxconn="1" gdr="1" net="0" gin="1"/>
+        <rma name="mlx5_ib7" dev="7" latency="0.000000" speed="800000" port="1" rail="1" plane="3" maxconn="1" gdr="1" net="0" rma="1"/>
+        <net name="mlx5_ib7" dev="7" latency="0.000000" speed="800000" port="1" rail="1" plane="3" maxconn="1" gdr="1" net="1" coll="1"/>
+      </nic>
+    </pci>
+    <pci busid="0001:41:00.0" class="0x030200" vendor="0x10de" device="0x3041" subsystem_vendor="0x10de" subsystem_device="0x221a" link_speed="64.0 GT/s PCIe" link_width="2">
+      <gpu dev="2" sm="107" rank="2" gdr="1" mlopart="-1">
+        <nvlink target="fffffff:ffff:ff" tclass="0x068000" count="36"/>
+        <c2c bw="63423" count="7"/>
+      </gpu>
+    </pci>
+    <pci busid="0001:42:00.0" class="0x030200" vendor="0x10de" device="0x3041" subsystem_vendor="0x10de" subsystem_device="0x221a" link_speed="64.0 GT/s PCIe" link_width="2">
+      <gpu dev="3" sm="107" rank="3" gdr="1" mlopart="-1">
+        <nvlink target="fffffff:ffff:ff" tclass="0x068000" count="36"/>
+        <c2c bw="63423" count="7"/>
+      </gpu>
+    </pci>
+  </cpu>
+</system>

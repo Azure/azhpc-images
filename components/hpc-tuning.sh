@@ -35,6 +35,9 @@ if [[ $DISTRIBUTION == ubuntu* ]]; then
         echo 'USE_KDUMP=1' >> /etc/default/kdump-tools
     fi
     systemctl enable kdump-tools
+elif [[ $DISTRIBUTION == almalinux10* ]] || [[ $DISTRIBUTION == rocky10* ]] || [[ $DISTRIBUTION == rhel10* ]]; then
+    dnf install -y kdump-utils
+    systemctl enable kdump
 elif [[ $DISTRIBUTION == almalinux* ]] || [[ $DISTRIBUTION == rocky* ]] || [[ $DISTRIBUTION == rhel* ]] || [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     dnf install -y kexec-tools
     systemctl enable kdump

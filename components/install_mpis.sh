@@ -92,9 +92,16 @@ elif [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" == "baremetal_3p" ]]; then
     # Baremetal 3p nodes must also avoid the external PMIx due to script-bastardization-induced package conflict
     USE_INTERNAL_PMIX=true
 else
-    pmix_metadata=$(get_component_config "pmix")
-    PMIX_VERSION=$(jq -r '.version' <<< $pmix_metadata)
-    PMIX_PATH=${INSTALL_PREFIX}/pmix/${PMIX_VERSION:0:-2}
+    if command -v dpkg-query &>/dev/null; then
+        PMIX_UPSTREAM_VERSION=$(dpkg-query -W -f='${Version}\n' pmix | sed 's/^[0-9]*://; s/-.*//')
+    else
+        PMIX_UPSTREAM_VERSION=$(rpm -q --qf '%{VERSION}\n' pmix)
+    fi
+    PMIX_PATH=${INSTALL_PREFIX}/pmix/${PMIX_UPSTREAM_VERSION}
+    if [[ ! -d "${PMIX_PATH}" ]]; then
+        echo "ERROR: Expected external PMIx installation at ${PMIX_PATH} not found." >&2
+        exit 1
+    fi
 fi
 
 if [[ "$USE_INTERNAL_PMIX" == true ]]; then

@@ -11,5 +11,5 @@ Pin: origin *ubuntu.com*
 Pin-Priority: -1
 
 Package: pmix
-Pin: origin *ubuntu.com*
+Pin: origin *
 Pin-Priority: -1

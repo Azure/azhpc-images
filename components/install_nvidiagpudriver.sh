@@ -32,7 +32,8 @@ if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
     # Disable the NVIDIA CUDA repo during driver install -- all driver
     # packages come from PMC and the CUDA repo has an identically-named
     # 'cuda' meta-package that would conflict.
-    dnf install -y --disablerepo='cuda-azl3*' $AL3_GPU_DRIVER_PACKAGES
+    AL3_GPU_DRIVER_VERSION=$(jq -r '.driver.version // empty' <<< "$nvidia_metadata")
+    dnf install -y --disablerepo='cuda-azl3*' "${AL3_GPU_DRIVER_PACKAGES}${AL3_GPU_DRIVER_VERSION:+-$AL3_GPU_DRIVER_VERSION}"
     NVIDIA_DRIVER_VERSION=$(dnf list installed | grep "^${AL3_GPU_DRIVER_PACKAGES}\." | sed 's/.*\s\+\([0-9.]\+-[0-9]\+\)_.*/\1/')
 
     # Keep later DNF operations from moving the PMC-installed driver family.
@@ -213,7 +214,12 @@ else
     IMEX_VERSION=$(jq -r '.version' <<< $nvidia_imex_metadata)
 
     if [[ $DISTRIBUTION == "azurelinux3.0" ]]; then
-        dnf install -y nvidia-imex-${IMEX_VERSION}
+        DRIVER_MAJOR=${NVIDIA_DRIVER_VERSION%%.*}
+        if [[ "$DRIVER_MAJOR" =~ ^[0-9]+$ ]] && (( DRIVER_MAJOR >= 620 )); then
+            dnf install -y "nvidia-imex-direct-${IMEX_VERSION}"
+        else
+            dnf install -y "nvidia-imex-${IMEX_VERSION}"
+        fi
     elif [[ $DISTRIBUTION == *"ubuntu"* ]]; then
         if [[ "$DISTRIBUTION" == "ubuntu26.04" && "$SKU" == "VR200" ]]; then
             # The NVIDIA driver pin selects the matching IMEX compatibility library.

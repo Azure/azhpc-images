@@ -172,11 +172,15 @@ if [ "$GPU" = "NVIDIA" ]; then
     fi
 fi
 
-if [[ $DISTRIBUTION == "azurelinux3.0" && "$SKU" == "GB200" ]]; then
-    # Grub kernel cmdline options needed for Arm64 GB200 and above SKUs in HPC test images
-    sudo sed -i 's/lockdown=integrity/lockdown=integrity efi_mmap_nr_slack_slots=256 numa_balancing=disable iommu.passthrough=1 irqchip.gicv3_nolpi=y arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 nvme_core.io_timeout=240 panic=-1/' /etc/default/grub
-    sudo sed -i 's/lockdown=integrity/lockdown=integrity efi_mmap_nr_slack_slots=256 numa_balancing=disable iommu.passthrough=1 irqchip.gicv3_nolpi=y arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 nvme_core.io_timeout=240 panic=-1/' /boot/grub2/grub.cfg
-    # Recommended to disable irqbalance in GB200 images.
+if [[ $DISTRIBUTION == "azurelinux3.0" && "$SKU_FAMILY" == "nvlink_rackscale_family" ]]; then
+    boot_parameters="efi_mmap_nr_slack_slots=256 numa_balancing=disable iommu.passthrough=1"
+    # VR200 requires GICv3 LPIs for GPU MSI-X.
+    if [[ "$SKU" == GB* ]]; then
+        boot_parameters+=" irqchip.gicv3_nolpi=y"
+    fi
+    boot_parameters+=" arm_smmu_v3.disable_msipolling=1 init_on_alloc=0 nvme_core.io_timeout=240 panic=-1"
+    sudo sed -i "s/lockdown=integrity/lockdown=integrity ${boot_parameters}/" /etc/default/grub
+    sudo sed -i "s/lockdown=integrity/lockdown=integrity ${boot_parameters}/" /boot/grub2/grub.cfg
     sudo systemctl stop irqbalance
     sudo systemctl disable irqbalance
 fi

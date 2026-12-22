@@ -74,10 +74,6 @@ if [ ! -e "/lib/modules/${KERNEL}/build" ] || [ ! -d "$(readlink -f /lib/modules
     fi
 fi
 
-sudo alternatives --install /usr/bin/python3 python3 /usr/bin/python3.9 20
-sudo alternatives --install /usr/bin/python3 python3 /usr/bin/python3.12 10
-sudo alternatives --set python3 /usr/bin/python3.9
-
 # Install EPEL repository
 dnf install -y epel-release
 

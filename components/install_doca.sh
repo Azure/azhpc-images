@@ -257,7 +257,7 @@ PIN
 
     if [[ "$DISTRIBUTION" != "ubuntu26.04" ||
           "$SKU" != "VR200" ||
-          "${TARGET_NODE_TYPE:-azure_vm_regular}" != azure_vm_* ]]; then
+          "${TARGET_NODE_TYPE:-azure_vm_regular}" != @(azure_vm_*|baremetal_3p) ]]; then
         install_hpcx_doca_ofed_deps_apt_marker
     fi
 

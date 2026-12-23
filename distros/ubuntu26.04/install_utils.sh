@@ -13,6 +13,12 @@ curl -fsSL -o packages-microsoft-prod.deb https://packages.microsoft.com/config/
 dpkg -i packages-microsoft-prod.deb
 rm -f packages-microsoft-prod.deb
 
+# 3P bare-metal images carry no Azure VM agents.
+VM_ONLY_PACKAGES=()
+if [[ "${TARGET_NODE_TYPE:-azure_vm_regular}" != "baremetal_3p" ]]; then
+    VM_ONLY_PACKAGES=(cloud-init walinuxagent)
+fi
+
 apt-get update
 # Use GNU coreutils to minimize installer and tooling incompatibilities
 # during the transition to Ubuntu 26.04.
@@ -28,8 +34,7 @@ apt-get -y install ca-certificates \
                    numactl \
                    pciutils \
                    chrony \
-                   cloud-init \
-                   walinuxagent \
+                   "${VM_ONLY_PACKAGES[@]}" \
                    rpm \
                    libnuma-dev \
                    libmpc-dev \

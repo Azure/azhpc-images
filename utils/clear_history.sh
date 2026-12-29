@@ -143,6 +143,10 @@ fi
 # Delete sensitive log files
 rm -rf /var/log/audit/audit.log /var/log/secure /var/log/messages /var/log/auth.log /var/log/syslog
 # Delete AzurePolicyforLinux related files
+gcd_link=/etc/systemd/system/multi-user.target.wants/gcd.service
+if [[ -L "$gcd_link" && $(readlink "$gcd_link") == /usr/lib/systemd/system/gcd.service ]]; then
+    rm -- "$gcd_link"
+fi
 rm -rf /usr/lib/systemd/system/gcd.service
 rm -rf /var/lib/GuestConfig
 # Truncate all log files

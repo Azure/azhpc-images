@@ -648,6 +648,10 @@ function verify_systemd_unit_syntax {
         local filtered_units=()
         local unit unit_name
         for unit in "${units[@]}"; do
+            # Units masked with /dev/null have no configuration to verify.
+            if [[ "$unit" -ef /dev/null ]]; then
+                continue
+            fi
             unit_name=${unit##*/}
             case "${unit_name}" in
                 mdatp*.service|mde_netfilter*.service|mde_netfilter*.socket) continue ;;
@@ -662,11 +666,15 @@ function verify_systemd_unit_syntax {
         units=("${filtered_units[@]}")
 
         if (( ${#units[@]} > 0 )); then
+            local verify_args=(verify --man=no)
+            if "${systemd_analyze}" --help | grep -F -- '--recursive-errors' >/dev/null; then
+                verify_args+=(--recursive-errors=no)
+            fi
             run_command_and_check_exit_code "systemd generated unit syntax" \
                 "systemd-analyze verify failed for generated or runtime units" \
-                run_with_sudo_if_needed "${systemd_analyze}" verify --recursive-errors=no --man=no "${units[@]}"
+                run_with_sudo_if_needed "${systemd_analyze}" "${verify_args[@]}" "${units[@]}"
         fi
-    )
+    ) || exit_on_error
 }
 
 function verify_udev_rule_syntax {

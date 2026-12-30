@@ -17,7 +17,7 @@ if [[ $DISTRIBUTION == *"ubuntu"* ]]; then
     apt-get update
     # Install NVIDIA container toolkit and mark NVIDIA packages on hold
     if [[ $DISTRIBUTION == "ubuntu26.04" && "${SKU}" == "VR200" &&
-          "${TARGET_NODE_TYPE:-azure_vm_regular}" == azure_vm_* ]]; then
+          "${TARGET_NODE_TYPE:-azure_vm_regular}" == @(azure_vm_*|baremetal_3p) ]]; then
         nct_metadata=$(get_component_config "nvidia_container_toolkit")
         NCT_VERSION=$(jq -r '.version' <<< "$nct_metadata")
         apt-get install -y \

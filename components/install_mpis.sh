@@ -36,7 +36,7 @@ mv ${HPCX_FOLDER} ${INSTALL_PREFIX}
 HPCX_PATH=${INSTALL_PREFIX}/${HPCX_FOLDER}
 if [[ "$DISTRIBUTION" == "ubuntu26.04" &&
       "$SKU" == "VR200" &&
-      "${TARGET_NODE_TYPE:-azure_vm_regular}" == azure_vm_* ]]; then
+      "${TARGET_NODE_TYPE:-azure_vm_regular}" == @(azure_vm_*|baremetal_3p) ]]; then
     grep -q "^HPC-X v${HPCX_VERSION}$" "${HPCX_PATH}/VERSION"
     grep -q 'ucx-.* 1\.22\.0 ' "${HPCX_PATH}/VERSION"
     grep -q 'ompi5-.*gitclone' "${HPCX_PATH}/VERSION"
@@ -230,7 +230,7 @@ HPCX_DIR=${HPCX_PATH} ${HPCX_PATH}/utils/hpcx_fix_ladir.sh
 
 if [[ "$DISTRIBUTION" != "ubuntu26.04" ||
       "$SKU" != "VR200" ||
-      "${TARGET_NODE_TYPE:-azure_vm_regular}" != azure_vm_* ]]; then
+      "${TARGET_NODE_TYPE:-azure_vm_regular}" != @(azure_vm_*|baremetal_3p) ]]; then
     cat > /etc/ld.so.conf.d/hpcx-sharp.conf <<EOF
 ${SHARP_PATH}/lib
 EOF

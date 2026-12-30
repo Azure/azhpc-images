@@ -90,8 +90,8 @@ else
     popd
 fi
 
-# Install the nccl rdma sharp plugin. Skip for non-IB SKUs (no DOCA-OFED, no SHARP, no GPUDirect RDMA)
-if [[ "$(sku_network_mode)" == "standard_ib" ]]; then
+# RoCE configurations omit the IB SHARP plugin.
+if [[ "$(sku_network_mode)" == "standard_ib" && -n "$NCCL_RDMA_SHARP_REF" ]]; then
     source /etc/profile.d/modules.sh
     module load mpi/hpcx
 

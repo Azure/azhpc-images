@@ -670,9 +670,27 @@ function verify_systemd_unit_syntax {
             if "${systemd_analyze}" --help | grep -F -- '--recursive-errors' >/dev/null; then
                 verify_args+=(--recursive-errors=no)
             fi
-            run_command_and_check_exit_code "systemd generated unit syntax" \
+            local output exit_code
+            output=$(run_with_sudo_if_needed "${systemd_analyze}" "${verify_args[@]}" "${units[@]}" 2>&1)
+            exit_code=$?
+            # Only tolerate EL resource-control deprecations when no other diagnostic was emitted.
+            if [[ $exit_code == 1 && -n $output ]]; then
+                case "${ID}" in
+                    almalinux|rocky|rhel)
+                        if awk '
+                            /:[0-9]+: Unit uses CPUShares=; please use CPUWeight= instead\. Support for CPUShares= will be removed soon\.$/ { next }
+                            /:[0-9]+: Unit uses MemoryLimit=; please use MemoryMax= instead\. Support for MemoryLimit= will be removed soon\.$/ { next }
+                            { exit 1 }
+                        ' <<< "$output"; then
+                            echo "$output" >&2
+                            exit_code=0
+                        fi
+                        ;;
+                esac
+            fi
+            report_check_result "${FUNCNAME[0]}" "$exit_code" "systemd generated unit syntax" \
                 "systemd-analyze verify failed for generated or runtime units" \
-                run_with_sudo_if_needed "${systemd_analyze}" "${verify_args[@]}" "${units[@]}"
+                "$output"
         fi
     ) || exit_on_error
 }
